@@ -21,7 +21,7 @@ Sin tareas SHG-FE ni issues (pedido del owner): este archivo es el único regist
   - [x] Ola 0 · compartidos (API en `unificacion-abm/API_COMPARTIDOS.md`; 1477 tests OK)
   - [x] Ola 1 · usuarios, vehículos, mantenimientos y catálogo (1521 tests, lint y build OK)
   - [x] Ola 2 · Envíos y Viajes (1530 tests, lint y build OK; correr con `caffeinate -is`, el reposo cuelga la suite)
-- [ ] 5. Revisión opus hasta 95/100 (escritorio y mobile) — **en curso**
+- [x] 5. Revisión opus: ronda 1 escritorio 92 / mobile 90; ronda 2 **98 / 98, aprobado**
   - Ronda 1: escritorio 92, mobile 90. Worker sonnet corrigiendo: códigos cortados en `ListCard`, contraste del verde
     mobile, filas con `nested-interactive` (identificador como enlace), headings en `DetailSections`, `IconPlus` en
     Envíos, badge de tipo a 768 px y dos menores.
@@ -50,3 +50,8 @@ dev, y `SHOTS_PASSWORD=<password del seed> node docs/unificacion-abm/shots.mjs <
 - `e2e/cases/axe-dark-mode-badges.js`: la excepción `vehiculos-lista-dark`/`label` probablemente ya sobra.
 - La fila clickable de `ListaViajesTabla` no ignora Enter/Espacio del checkbox o del menú (sin probar).
 - Ola 2: verde `green.9` en acciones mobile quizá quede por debajo de 4,5:1 de contraste (calculado, sin medir).
+
+## Estado final (2026-12-01)
+- Rama `feat/unificacion-abm`, 5 commits sobre `main` @ 03d9b87. Sin push ni PR todavía.
+- Pendiente opcional (sin descuento del revisor): `heading-order` moderado en `/envios/1` (prop `titleOrder` en `DetailSections`);
+  nombre largo cortado en la tarjeta de usuario a 360 px; e2e de axe sin correr con las excepciones vaciadas.
