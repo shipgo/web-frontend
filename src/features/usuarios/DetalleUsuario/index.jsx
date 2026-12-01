@@ -6,6 +6,7 @@ import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
 import ScreenContainer from "@components/ScreenContainer";
 import StickyActionBar, { STICKY_ACTION_BAR_HEIGHT } from "@components/StickyActionBar";
+import { colorTextoAccion } from "@components/colorTextoAccion";
 import { useIsMobile } from "@hooks/useIsMobile";
 import { useAuthStore } from "@stores/auth.store";
 import { isNotFoundError } from "@utils/httpErrors";
@@ -45,6 +46,7 @@ const DetalleUsuario = () => {
             <Button
               variant="light"
               color="orange"
+              c={colorTextoAccion("orange")}
               leftSection={<IconKey size={18} />}
               onClick={() => confirmReset(usuario)}
             >
