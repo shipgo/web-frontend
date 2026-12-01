@@ -91,24 +91,12 @@ import { runAxe, blockingViolations, summarizeViolation } from "../lib/axe.js";
 export const name = "axe-dark-mode-badges";
 
 /**
- * Misma excepción ya conocida y aceptada en `axe-mvp-audit.js` (PR #75,
- * `ListaViajesTabla`) — no es parte del alcance de esta tarea, se allowlistea
- * para no bloquear esta corrida por una deuda ya revisada aparte.
- *
- * `vehiculos-lista-dark`/`label`: los checkbox de selección de fila de
- * `ListaVehiculosTabla` no tienen `aria-label` — bug real (`label`,
- * crítico) pero de nombre accesible, no de contraste de color, y nada que
- * ver con dark mode/`ESTADO_*`/dimmed/placeholder (alcance de esta tarea).
- * Encontrado de rebote al sumar `/vehiculos` a este caso para auditar
- * `yellow` (SHG-FE-067) — nadie había corrido axe-core contra esa pantalla
- * antes. Se allowlistea (no silenciosamente) para no bloquear esta corrida
- * por una deuda no relacionada; queda para que se abra una tarea aparte si
- * corresponde.
+ * Excepciones conocidas y aceptadas (`{ route, ruleId }`). Hoy no hay ninguna:
+ * el `nested-interactive` de las filas clickables (`<tr role="button">`) y el
+ * `label` de los checkbox de `ListaVehiculosTabla` ya están corregidos (el
+ * detalle se abre con un enlace en el identificador, ver `FilaClickable`).
  */
-const KNOWN_ACCEPTED_VIOLATIONS = [
-  { route: "viajes-lista-dark", ruleId: "nested-interactive" },
-  { route: "vehiculos-lista-dark", ruleId: "label" },
-];
+const KNOWN_ACCEPTED_VIOLATIONS = [];
 
 const isKnownAccepted = (violation) =>
   KNOWN_ACCEPTED_VIOLATIONS.some((k) => k.route === violation.route && k.ruleId === violation.id);

@@ -9,7 +9,7 @@ import {
 } from "@mantine/core";
 
 import { EMPTY } from "@domain/format";
-import { RowActionsMenu } from "@components";
+import { EnlaceFila, FilaClickable, RowActionsMenu } from "@components";
 import { API_URLS } from "@constants/apiUrls";
 import { rolBadge } from "@domain/roles";
 import { useUsuarioRowActions } from "../hooks/useUsuarioRowActions";
@@ -23,7 +23,7 @@ const ListaUsuariosTabla = ({
   onToggleAll,
   onRefresh,
 }) => {
-  const { getActions, verDetalle, isSelf, isManageable } = useUsuarioRowActions(onRefresh);
+  const { getActions, isSelf, isManageable } = useUsuarioRowActions(onRefresh);
 
   // "Seleccionar todos" ignora la propia fila (no seleccionable): si no se
   // excluyera acá, el checkbox de cabecera nunca llegaría a `checked` con el
@@ -66,26 +66,12 @@ const ListaUsuariosTabla = ({
           const manageable = isManageable(item);
 
           return (
-            // Misma fila clickable que `ListaViajesTabla`; el checkbox y el
-            // menú frenan la propagación.
-            <Table.Tr
+            <FilaClickable
               key={item.id}
-              onClick={() => verDetalle(item)}
-              onKeyDown={(event) => {
-                // Enter/Espacio sobre el checkbox o el menú no abren el detalle.
-                if (event.target !== event.currentTarget) return;
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  verDetalle(item);
-                }
-              }}
-              tabIndex={0}
-              role="button"
-              aria-label={`Ver detalle del usuario ${fullName}`}
-              style={{ cursor: "pointer" }}
+              href={`~/usuarios/${item.id}`}
               bg={selectedIds.has(item.id) ? "var(--mantine-color-blue-light)" : undefined}
             >
-              <Table.Td onClick={(event) => event.stopPropagation()}>
+              <Table.Td data-sin-navegacion>
                 <Checkbox
                   aria-label={etiquetaSeleccion(item, { self, manageable })}
                   checked={selectedIds.has(item.id)}
@@ -105,7 +91,12 @@ const ListaUsuariosTabla = ({
                   />
                   <Stack gap={0}>
                     <Text size="sm" fw={600}>
-                      {fullName}
+                      <EnlaceFila
+                        href={`~/usuarios/${item.id}`}
+                        label={`Ver detalle del usuario ${fullName}`}
+                      >
+                        {fullName}
+                      </EnlaceFila>
                     </Text>
                     <Text size="xs" fw={600}>
                       @{item.username}
@@ -150,10 +141,10 @@ const ListaUsuariosTabla = ({
                 )}
               </Table.Td>
 
-              <Table.Td onClick={(event) => event.stopPropagation()}>
+              <Table.Td data-sin-navegacion>
                 <RowActionsMenu actions={getActions(item)} ariaLabel={`Acciones de ${fullName}`} />
               </Table.Td>
-            </Table.Tr>
+            </FilaClickable>
           );
         })}
       </Table.Tbody>

@@ -18,3 +18,6 @@ export const marcaModelo = (vehiculo) => {
   const modelo = vehiculo.modelo?.nombre ?? "";
   return `${marca} ${modelo}`.trim() || null;
 };
+
+/** Nombre accesible del checkbox de selección (tabla y tarjeta). */
+export const etiquetaSeleccion = (item) => `Seleccionar mantenimiento ${item.id}`;

@@ -1,7 +1,7 @@
 import { Badge, Checkbox, Stack, Table, Text } from '@mantine/core';
 import { IconTool } from '@tabler/icons-react';
 
-import { RowActionsMenu } from '@components';
+import { EnlaceFila, FilaClickable, RowActionsMenu } from '@components';
 import { estadoBadge } from '@domain/estados';
 import { mantenimientoEtiqueta } from '@features/vehiculos/utils/mantenimiento';
 import { useVehiculoRowActions } from '../hooks/useVehiculoRowActions';
@@ -13,7 +13,7 @@ const ListaVehiculosTabla = ({
   onToggleAll = () => {},
   onRefresh,
 }) => {
-  const { getActions, verDetalle } = useVehiculoRowActions(onRefresh);
+  const { getActions } = useVehiculoRowActions(onRefresh);
 
   const allSelected = items.length > 0 && items.every((i) => selectedIds.has(i.id));
   const indeterminate = !allSelected && items.some((i) => selectedIds.has(i.id));
@@ -54,23 +54,12 @@ const ListaVehiculosTabla = ({
           const anioCompra = item.anioCompra;
 
           return (
-            <Table.Tr
+            <FilaClickable
               key={item.id}
               bg={selectedIds.has(item.id) ? "var(--mantine-color-blue-light)" : undefined}
-              onClick={() => verDetalle(item)}
-              onKeyDown={(event) => {
-                if (event.target !== event.currentTarget) return;
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  verDetalle(item);
-                }
-              }}
-              tabIndex={0}
-              role="button"
-              aria-label={`Ver detalle del vehículo ${patente}`}
-              style={{ cursor: "pointer" }}
+              href={`~/vehiculos/${item.id}`}
             >
-              <Table.Td onClick={(event) => event.stopPropagation()}>
+              <Table.Td data-sin-navegacion>
                 <Checkbox
                   aria-label={`Seleccionar vehículo ${patente}`}
                   checked={selectedIds.has(item.id)}
@@ -80,7 +69,12 @@ const ListaVehiculosTabla = ({
 
               <Table.Td>
                 <Text size="sm" fw={600}>
-                  {patente}
+                  <EnlaceFila
+                    href={`~/vehiculos/${item.id}`}
+                    label={`Ver detalle del vehículo ${patente}`}
+                  >
+                    {patente}
+                  </EnlaceFila>
                 </Text>
               </Table.Td>
 
@@ -135,13 +129,13 @@ const ListaVehiculosTabla = ({
                 )}
               </Table.Td>
 
-              <Table.Td onClick={(event) => event.stopPropagation()}>
+              <Table.Td data-sin-navegacion>
                 <RowActionsMenu
                   actions={getActions(item)}
                   ariaLabel={`Acciones de ${item.patente || 'vehículo'}`}
                 />
               </Table.Td>
-            </Table.Tr>
+            </FilaClickable>
           );
         })}
       </Table.Tbody>

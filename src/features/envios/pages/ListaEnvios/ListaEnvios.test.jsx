@@ -202,15 +202,15 @@ describe('ListaEnvios', () => {
       envioApi.get.mockResolvedValue({ content: [ENVIO_EN_SUCURSAL], totalElements: 1, totalPages: 1 });
     });
 
-    it('clickear la fila o pulsar Enter sobre ella abre el detalle', async () => {
+    it('clickear la fila o pulsar Enter sobre el enlace del código abre el detalle', async () => {
       const user = userEvent.setup();
       renderWithProviders(<ListaEnvios />);
 
-      await user.click(await screen.findByText('SHG-DEV-0001'));
+      await user.click(await screen.findByText('Juan García'));
       await waitFor(() => expect(window.location.pathname).toBe('/envios/1'));
 
       window.history.pushState({}, '', '/');
-      screen.getByRole('button', { name: 'Ver detalle del envío SHG-DEV-0001' }).focus();
+      screen.getByRole('link', { name: 'Ver detalle del envío SHG-DEV-0001' }).focus();
       await user.keyboard('{Enter}');
       await waitFor(() => expect(window.location.pathname).toBe('/envios/1'));
     });

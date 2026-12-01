@@ -1,5 +1,5 @@
 import { Link } from 'wouter';
-import { IconFileTypeCsv, IconMailPlus } from '@tabler/icons-react';
+import { IconFileTypeCsv, IconPlus } from '@tabler/icons-react';
 
 import PageHeader from '@components/PageHeader';
 
@@ -12,7 +12,7 @@ const ListaEnviosHeader = ({ onExportCsv, isExporting, exportDisabled }) => (
   <PageHeader
     title="Envíos"
     subtitle="Seguí y administrá tus envíos"
-    primaryAction={{ label: 'Crear envío', icon: <IconMailPlus />, component: Link, to: '/crear' }}
+    primaryAction={{ label: 'Crear envío', icon: <IconPlus size={18} />, component: Link, to: '/crear' }}
     secondaryActions={[
       {
         label: 'Exportar CSV',

@@ -3,6 +3,7 @@ import { ActionIcon, Divider, Drawer, Menu, Stack, Text, Tooltip, UnstyledButton
 import { IconDotsVertical } from "@tabler/icons-react";
 
 import { useIsMobile } from "@hooks/useIsMobile";
+import { colorTextoAccion } from "./colorTextoAccion";
 
 /**
  * actions: Array of items or groups
@@ -20,7 +21,13 @@ import { useIsMobile } from "@hooks/useIsMobile";
  */
 const MenuItemEntry = ({ label, icon, color, disabled, onClick, tooltip }) => {
   const item = (
-    <Menu.Item color={color} leftSection={icon} disabled={disabled} onClick={onClick}>
+    <Menu.Item
+      color={color}
+      c={disabled ? undefined : colorTextoAccion(color)}
+      leftSection={icon}
+      disabled={disabled}
+      onClick={onClick}
+    >
       {label}
     </Menu.Item>
   );
@@ -50,7 +57,7 @@ const SheetRow = ({ label, icon, color, disabled, onClick, tooltip, onDone }) =>
     px="md"
     py="xs"
     w="100%"
-    c={color ? `var(--mantine-color-${color}-filled)` : undefined}
+    c={color ? (colorTextoAccion(color) ?? `var(--mantine-color-${color}-filled)`) : undefined}
     style={{
       display: "flex",
       alignItems: "center",

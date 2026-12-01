@@ -56,7 +56,7 @@ describe("ListaMantenimientos en mobile", () => {
     renderWithProviders(<ListaMantenimientos />);
     await screen.findByTestId("list-card");
 
-    await userEvent.click(screen.getByRole("checkbox", { name: "Seleccionar AB123CD" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Seleccionar mantenimiento 1" }));
 
     expect(await screen.findByText("1 mantenimiento seleccionado")).toBeInTheDocument();
   });
@@ -76,7 +76,7 @@ describe("ListaMantenimientos en mobile", () => {
     renderWithProviders(<ListaMantenimientos />);
     await screen.findByTestId("list-card");
 
-    await userEvent.click(screen.getByRole("checkbox", { name: "Seleccionar AB123CD" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Seleccionar mantenimiento 1" }));
     expect(window.location.pathname).toBe("/");
 
     await userEvent.click(screen.getByText("Toyota Hilux"));

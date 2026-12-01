@@ -161,20 +161,19 @@ describe('ListaUsuarios — fila clickable, filtros y pie', () => {
     usuarioApi.get.mockResolvedValue({ content: [OTRO], totalElements: 1, totalPages: 1 });
   });
 
-  it('click, Enter o Espacio en la fila abren el detalle', async () => {
+  it('click en la fila o Enter en el enlace del nombre abren el detalle', async () => {
     const user = userEvent.setup();
     renderWithProviders(<ListaUsuarios />);
-    const fila = await screen.findByRole('button', { name: 'Ver detalle del usuario Otra Persona' });
+    const enlace = await screen.findByRole('link', { name: 'Ver detalle del usuario Otra Persona' });
+    expect(enlace).toHaveAttribute('href', '/usuarios/2');
 
     await user.click(screen.getByText('otra@shipgo.com'));
     expect(window.location.pathname).toBe('/usuarios/2');
 
-    for (const tecla of ['{Enter}', ' ']) {
-      window.history.pushState({}, '', '/');
-      fila.focus();
-      await user.keyboard(tecla);
-      expect(window.location.pathname).toBe('/usuarios/2');
-    }
+    window.history.pushState({}, '', '/');
+    enlace.focus();
+    await user.keyboard('{Enter}');
+    expect(window.location.pathname).toBe('/usuarios/2');
   });
 
   it('el checkbox y el menú de la fila no abren el detalle', async () => {

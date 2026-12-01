@@ -22,7 +22,7 @@ import { mantenimientoApi } from "../api/mantenimientos.api";
 import ListaMantenimientosHeader from "./components/ListaMantenimientosHeader";
 import ListaMantenimientosFiltros from "./components/ListaMantenimientosFiltros";
 import ListaMantenimientosTabla from "./components/ListaMantenimientosTabla";
-import { getActionsForRow, marcaModelo } from "./components/actions";
+import { etiquetaSeleccion, getActionsForRow, marcaModelo } from "./components/actions";
 
 import { useDeleteMantenimiento } from "./hooks/useDeleteMantenimiento";
 import { useGetMantenimientos } from "./hooks/useGetMantenimientos";
@@ -46,7 +46,7 @@ const renderCard = (item, { selected, onToggle, actions, onClick }) => {
       badge={item.tipoMantenimiento?.nombre ? { label: item.tipoMantenimiento.nombre } : undefined}
       selected={selected}
       onToggle={onToggle}
-      selectLabel={`Seleccionar ${patente}`}
+      selectLabel={etiquetaSeleccion(item)}
       actions={actions}
       onClick={onClick}
       lines={[

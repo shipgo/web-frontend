@@ -1,5 +1,10 @@
 import { IconBan, IconBuildingStore, IconEdit, IconPrinter, IconTruckDelivery } from '@tabler/icons-react';
 
+import { BUTTON_ACTION_TEXT_COLOR } from '@domain/estados';
+
+// Mismo aspecto que "Entregar"/"Confirmar retiro" en el encabezado de escritorio (contraste AA).
+const VERDE = { color: 'green', variant: 'light', c: BUTTON_ACTION_TEXT_COLOR.green };
+
 /**
  * Acciones para la barra fija de mobile (mismo criterio que `DetalleViaje`).
  * La principal es la primera aplicable (Entregar / Confirmar retiro > Imprimir
@@ -18,8 +23,8 @@ export const buildAccionesMobile = ({
   onEditar,
 }) => {
   const lista = [];
-  if (puedeEntregar) lista.push({ label: 'Entregar', icon: <IconTruckDelivery size={18} />, color: 'green', onClick: onEntregar });
-  if (puedeRetirar) lista.push({ label: 'Confirmar retiro', icon: <IconBuildingStore size={18} />, color: 'green', onClick: onConfirmarRetiro });
+  if (puedeEntregar) lista.push({ label: 'Entregar', icon: <IconTruckDelivery size={18} />, ...VERDE, onClick: onEntregar });
+  if (puedeRetirar) lista.push({ label: 'Confirmar retiro', icon: <IconBuildingStore size={18} />, ...VERDE, onClick: onConfirmarRetiro });
   if (puedeImprimir) lista.push({ label: 'Imprimir etiqueta', icon: <IconPrinter size={18} />, onClick: onImprimir });
   if (puedeEditar) lista.push({ label: 'Editar', icon: <IconEdit size={18} />, onClick: onEditar });
   if (puedeEntregar) {

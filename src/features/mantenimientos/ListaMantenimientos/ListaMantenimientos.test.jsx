@@ -142,7 +142,7 @@ describe("ListaMantenimientos", () => {
     expect(await screen.findByText("No se puede eliminar")).toBeInTheDocument();
   });
 
-  it("abre el detalle al hacer click o con Enter en la fila, no desde el checkbox", async () => {
+  it("abre el detalle con click en la fila o Enter en el enlace, no desde el checkbox", async () => {
     mantenimientoApi.get.mockResolvedValue({
       content: [MANTENIMIENTO],
       totalElements: 1,
@@ -159,12 +159,12 @@ describe("ListaMantenimientos", () => {
     await user.keyboard("{Enter}");
     expect(window.location.pathname).toBe("/");
 
-    const fila = screen.getByRole("button", { name: "Ver detalle del mantenimiento 1" });
+    const enlace = screen.getByRole("link", { name: "Ver detalle del mantenimiento 1 de AB123CD" });
     await user.click(screen.getByText("Juan Pérez"));
     expect(window.location.pathname).toBe("/mantenimientos/1");
 
     window.history.pushState({}, "", "/");
-    fila.focus();
+    enlace.focus();
     await user.keyboard("{Enter}");
     expect(window.location.pathname).toBe("/mantenimientos/1");
   });

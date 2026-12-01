@@ -95,6 +95,8 @@ const DetalleViaje = () => {
           label={accionesMobile.primary.label}
           icon={accionesMobile.primary.icon}
           color={accionesMobile.primary.color}
+          variant={accionesMobile.primary.variant}
+          c={accionesMobile.primary.c}
           onClick={accionesMobile.primary.onClick}
           actions={accionesMobile.actions}
         />

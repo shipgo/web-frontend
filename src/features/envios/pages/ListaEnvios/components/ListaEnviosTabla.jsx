@@ -1,7 +1,7 @@
 import { useLocation } from 'wouter';
 import { Avatar, Badge, Checkbox, Group, Stack, Table, Text } from '@mantine/core';
 import { timeFromNow, toLocalDate } from '@utils/dates';
-import { RowActionsMenu } from '@components';
+import { EnlaceFila, FilaClickable, RowActionsMenu } from '@components';
 import { estadoBadge } from '@domain/estados';
 
 import { useDeleteEnvio } from '../hooks/useDeleteEnvio';
@@ -46,27 +46,16 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
           const fechaAlta = getFechaAlta(envio);
           const estadoInfo = estadoBadge('envio', estado);
 
-          const verDetalle = () => navigate(`~/envios/${id}`);
+          const href = `~/envios/${id}`;
+          const verDetalle = () => navigate(href);
 
           return (
-            <Table.Tr
+            <FilaClickable
               key={id}
-              onClick={verDetalle}
-              onKeyDown={(event) => {
-                // Sólo con el foco en la fila: Enter/Espacio en el checkbox o el menú no navegan.
-                if (event.target !== event.currentTarget) return;
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  verDetalle();
-                }
-              }}
-              tabIndex={0}
-              role="button"
-              aria-label={`Ver detalle del envío ${codigoSeguimiento || id}`}
-              style={{ cursor: 'pointer' }}
+              href={href}
               bg={selectedIds.has(id) ? 'var(--mantine-color-blue-light)' : undefined}
             >
-              <Table.Td onClick={(event) => event.stopPropagation()}>
+              <Table.Td data-sin-navegacion>
                 <Checkbox
                   aria-label={`Seleccionar envío ${codigoSeguimiento}`}
                   checked={selectedIds.has(id)}
@@ -75,7 +64,11 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
               </Table.Td>
 
               <Table.Td>
-                <Text size="sm" fw={600} ff="monospace">{codigoSeguimiento}</Text>
+                <Text size="sm" fw={600} ff="monospace">
+                  <EnlaceFila href={href} label={`Ver detalle del envío ${codigoSeguimiento || id}`}>
+                    {codigoSeguimiento || id}
+                  </EnlaceFila>
+                </Text>
               </Table.Td>
 
               <Table.Td>
@@ -115,7 +108,7 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
                 </Badge>
               </Table.Td>
 
-              <Table.Td onClick={(event) => event.stopPropagation()}>
+              <Table.Td data-sin-navegacion>
                 <RowActionsMenu
                   actions={getActionsForRow(envio, {
                     onVerDetalles: verDetalle,
@@ -133,7 +126,7 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
                   ariaLabel={`Acciones de ${codigoSeguimiento}`}
                 />
               </Table.Td>
-            </Table.Tr>
+            </FilaClickable>
           );
         })}
       </Table.Tbody>

@@ -1,11 +1,11 @@
 import { useLocation } from "wouter";
 import { Badge, Checkbox, Stack, Table, Text } from "@mantine/core";
 
-import { RowActionsMenu } from "@components";
+import { EnlaceFila, FilaClickable, RowActionsMenu } from "@components";
 import { EMPTY } from "@domain/format";
 import { timeFromNow, toLocalDateTime } from "@utils/dates";
 
-import { getActionsForRow, marcaModelo } from "./actions";
+import { etiquetaSeleccion, getActionsForRow, marcaModelo } from "./actions";
 import { useDeleteMantenimiento } from "../hooks/useDeleteMantenimiento";
 
 const ListaMantenimientosTabla = ({
@@ -54,29 +54,18 @@ const ListaMantenimientosTabla = ({
           const fecha = item.fechaHoraMantenimiento;
           const fin = item.fechaHoraFin;
 
-          const verDetalle = () => navigate(`~/mantenimientos/${item.id}`);
+          const href = `~/mantenimientos/${item.id}`;
+          const verDetalle = () => navigate(href);
 
           return (
-            <Table.Tr
+            <FilaClickable
               key={item.id}
-              onClick={verDetalle}
-              onKeyDown={(event) => {
-                // Sólo con el foco en la fila: Enter/Espacio en el checkbox o el menú no navegan.
-                if (event.target !== event.currentTarget) return;
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  verDetalle();
-                }
-              }}
-              tabIndex={0}
-              role="button"
-              aria-label={`Ver detalle del mantenimiento ${item.id}`}
-              style={{ cursor: "pointer" }}
+              href={href}
               bg={selectedIds.has(item.id) ? "var(--mantine-color-blue-light)" : undefined}
             >
-              <Table.Td onClick={(event) => event.stopPropagation()}>
+              <Table.Td data-sin-navegacion>
                 <Checkbox
-                  aria-label={`Seleccionar mantenimiento ${item.id}`}
+                  aria-label={etiquetaSeleccion(item)}
                   checked={selectedIds.has(item.id)}
                   onChange={() => onToggle(item.id)}
                 />
@@ -85,7 +74,12 @@ const ListaMantenimientosTabla = ({
               <Table.Td>
                 <Stack gap={0}>
                   <Text size="sm" fw={600}>
-                    {patente}
+                    <EnlaceFila
+                      href={href}
+                      label={`Ver detalle del mantenimiento ${item.id} de ${patente}`}
+                    >
+                      {patente}
+                    </EnlaceFila>
                   </Text>
                   {marcaModelo(vehiculo) && (
                     <Text size="xs" fw={600}>
@@ -97,7 +91,7 @@ const ListaMantenimientosTabla = ({
 
               <Table.Td>
                 {tipo ? (
-                  <Badge variant="light" radius="md" c="var(--shg-badge-text-primary)">
+                  <Badge variant="light" radius="md" miw="max-content" c="var(--shg-badge-text-primary)">
                     {tipo}
                   </Badge>
                 ) : (
@@ -133,7 +127,7 @@ const ListaMantenimientosTabla = ({
                 <Text size="sm">{sucursal}</Text>
               </Table.Td>
 
-              <Table.Td onClick={(event) => event.stopPropagation()}>
+              <Table.Td data-sin-navegacion>
                 <RowActionsMenu
                   actions={getActionsForRow({
                     onVerDetalles: verDetalle,
@@ -144,7 +138,7 @@ const ListaMantenimientosTabla = ({
                   ariaLabel={`Acciones de ${patente}`}
                 />
               </Table.Td>
-            </Table.Tr>
+            </FilaClickable>
           );
         })}
       </Table.Tbody>

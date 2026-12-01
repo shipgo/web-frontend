@@ -152,21 +152,23 @@ describe("ListaVehiculosTabla", () => {
     await user.click(screen.getAllByRole("checkbox")[1]);
     expect(mockNavigate).not.toHaveBeenCalled();
 
-    await user.click(screen.getByText("AB123CD"));
+    await user.click(screen.getByText("Sucursal Centro"));
     expect(mockNavigate).toHaveBeenCalledWith("~/vehiculos/1");
   });
 
-  it("la fila es accesible por teclado: Enter y Espacio navegan al detalle", async () => {
+  it("la patente es un enlace al detalle y la fila no es un botón", async () => {
     const user = userEvent.setup();
     renderTabla();
 
-    const fila = screen.getByRole("button", { name: "Ver detalle del vehículo AB123CD" });
-    fila.focus();
-    await user.keyboard("{Enter}");
-    expect(mockNavigate).toHaveBeenCalledWith("~/vehiculos/1");
+    const enlace = screen.getByRole("link", { name: "Ver detalle del vehículo AB123CD" });
+    expect(enlace).toHaveAttribute("href", "/vehiculos/1");
+    expect(enlace.closest("tr")).not.toHaveAttribute("role");
+    expect(enlace.closest("tr")).not.toHaveAttribute("tabindex");
 
-    mockNavigate.mockClear();
-    await user.keyboard(" ");
-    expect(mockNavigate).toHaveBeenCalledWith("~/vehiculos/1");
+    enlace.focus();
+    await user.keyboard("{Enter}");
+    expect(window.location.pathname).toBe("/vehiculos/1");
+    // Navega el enlace; la fila no lo duplica.
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 });

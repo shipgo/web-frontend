@@ -187,8 +187,7 @@ adicional en estado `en_camino` (botones "Entregar"/"Marcar fallo"/
 este caso **sí falla** ante cualquier violación de axe
 con impacto `critical`/`serious` que no esté en `KNOWN_ACCEPTED_VIOLATIONS`
 (un allowlist explícito y documentado en el propio archivo para deuda ya
-revisada y aceptada en otra tarea — hoy sólo el `nested-interactive` de la
-fila de `/viajes`, PR #75). Deja un `<ruta>.axe.json` con el resultado
+revisada y aceptada en otra tarea — hoy está vacío). Deja un `<ruta>.axe.json` con el resultado
 completo de axe por ruta en el directorio de artefactos del caso (además del
 screenshot que ya deja `logger.step`).
 

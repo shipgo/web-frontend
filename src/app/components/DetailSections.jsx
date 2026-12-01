@@ -1,4 +1,4 @@
-import { Accordion, Box, Card, Divider, Group, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Accordion, Box, Card, Divider, Group, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 
 import { useIsMobile } from '@hooks/useIsMobile';
 import InfoItem from './InfoItem';
@@ -80,9 +80,9 @@ const DetailSections = ({ sections = [], defaultValue }) => {
             <Group gap="xs" wrap="nowrap">
               {icon}
               <Box>
-                <Text size="lg" fw={600}>
+                <Title order={4} size="lg" fw={600} lh="lg" ff="inherit">
                   {title}
-                </Text>
+                </Title>
                 {subtitle && (
                   <Text size="sm" c="dimmed">
                     {subtitle}

@@ -68,7 +68,6 @@ const ListaMantenimientosFiltros = ({
       size={size}
       label="Mecánico"
       placeholder="Nombre o apellido del mecánico..."
-      rightSection={<IconSearch size={18} />}
     />
   );
 

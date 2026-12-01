@@ -70,7 +70,7 @@ const ListCard = ({
               h={44}
               my={-10}
               ml={-10}
-              mr={-6}
+              mr={-10}
               style={CHECK_AREA}
               onClick={(e) => e.stopPropagation()}
             >

@@ -22,6 +22,9 @@ Sin tareas SHG-FE ni issues (pedido del owner): este archivo es el único regist
   - [x] Ola 1 · usuarios, vehículos, mantenimientos y catálogo (1521 tests, lint y build OK)
   - [x] Ola 2 · Envíos y Viajes (1530 tests, lint y build OK; correr con `caffeinate -is`, el reposo cuelga la suite)
 - [ ] 5. Revisión opus hasta 95/100 (escritorio y mobile) — **en curso**
+  - Ronda 1: escritorio 92, mobile 90. Worker sonnet corrigiendo: códigos cortados en `ListCard`, contraste del verde
+    mobile, filas con `nested-interactive` (identificador como enlace), headings en `DetailSections`, `IconPlus` en
+    Envíos, badge de tipo a 768 px y dos menores.
 
 Rúbrica de puntaje (propuesta e implementación): `unificacion-abm/RUBRICA.md`.
 

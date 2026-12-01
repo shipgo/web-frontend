@@ -30,3 +30,5 @@ export { default as ListFooter } from "@components/ListFooter";
 export { default as DetailSummaryCard } from "@components/DetailSummaryCard";
 export { default as DetailSections } from "@components/DetailSections";
 export { default as InfoItem } from "@components/InfoItem";
+export { default as FilaClickable } from "@components/FilaClickable";
+export { default as EnlaceFila } from "@components/EnlaceFila";

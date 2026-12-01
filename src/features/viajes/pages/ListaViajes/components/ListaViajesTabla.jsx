@@ -5,7 +5,7 @@ import { useLocation } from 'wouter';
 
 import { timeFromNow, toLocalDate } from '@utils/dates';
 import { ESTADOS_VIAJE_CON_TRACKING, estadoBadge, normalizarEstado } from '@domain/estados';
-import { ListCard, ResponsiveList, RowActionsMenu } from '@components';
+import { EnlaceFila, FilaClickable, ListCard, ResponsiveList, RowActionsMenu } from '@components';
 import { useAuthStore } from '@stores/auth.store';
 
 import { VIAJE_ESTADOS_EDITABLES } from '../../../constants';
@@ -146,7 +146,8 @@ const ViajeCard = ({ item, selected, onToggle, onCancelSuccess }) => {
 };
 
 const ViajeRow = ({ item, isSelected, onToggle, onCancelSuccess }) => {
-  const { actions, navigate } = useViajeRowActions(item, onCancelSuccess);
+  const { actions } = useViajeRowActions(item, onCancelSuccess);
+  const href = `~/viajes/${item.id}`;
 
   const { label: estadoLabel, color: estadoColor, textColor: estadoTextColor } = estadoBadge('viaje', item.estado);
   const fecha = item.fechaHoraInicioPlanificada;
@@ -154,34 +155,11 @@ const ViajeRow = ({ item, isSelected, onToggle, onCancelSuccess }) => {
   const cantidadEnvios = enviosCount(item);
 
   return (
-    // `role="button"` en la fila para que "ver detalle" sea alcanzable con
-    // teclado (Enter/Espacio, ver onKeyDown abajo) sin agregar una columna
-    // extra. La fila contiene un `Checkbox` y un `RowActionsMenu`, ambos
-    // focoables por su cuenta (con su propio `stopPropagation`/`tabIndex`),
-    // así que esto es "interactivo anidado dentro de interactivo": un
-    // lector de pantalla puede aplanar el contenido no interactivo de las
-    // celdas al anunciar la fila como botón. Se acepta como fix rápido de
-    // SHG-QA-002 (navegación por teclado funciona, verificado en vivo por
-    // el revisor) — un rediseño con un link/botón "Ver detalles" explícito
-    // por fila, sin el `role="button"` en el `<tr>`, queda para una tarea
-    // SHG-FE de UX si se quiere el patrón ARIA "correcto". Ver PR #75.
-    <Table.Tr
-      onClick={() => navigate(`/${item.id}`)}
-      onKeyDown={(event) => {
-        // Sólo con el foco en la fila: Enter/Espacio en el checkbox o el menú no navegan.
-        if (event.target !== event.currentTarget) return;
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          navigate(`/${item.id}`);
-        }
-      }}
-      tabIndex={0}
-      role="button"
-      aria-label={`Ver detalle del viaje ${item.id}`}
-      style={{ cursor: 'pointer' }}
+    <FilaClickable
+      href={href}
       bg={isSelected ? 'var(--mantine-color-blue-light)' : undefined}
     >
-      <Table.Td onClick={(event) => event.stopPropagation()}>
+      <Table.Td data-sin-navegacion>
         <Checkbox
           aria-label={`Seleccionar viaje ${item.id}`}
           checked={isSelected}
@@ -190,7 +168,9 @@ const ViajeRow = ({ item, isSelected, onToggle, onCancelSuccess }) => {
       </Table.Td>
 
       <Table.Td>
-        <Text size="sm" fw={600}>{item.id}</Text>
+        <Text size="sm" fw={600}>
+          <EnlaceFila href={href} label={`Ver detalle del viaje ${item.id}`}>{item.id}</EnlaceFila>
+        </Text>
       </Table.Td>
 
       <Table.Td>
@@ -231,10 +211,10 @@ const ViajeRow = ({ item, isSelected, onToggle, onCancelSuccess }) => {
         </Text>
       </Table.Td>
 
-      <Table.Td onClick={(event) => event.stopPropagation()}>
+      <Table.Td data-sin-navegacion>
         <RowActionsMenu actions={actions} ariaLabel={`Acciones del viaje ${item.id}`} />
       </Table.Td>
-    </Table.Tr>
+    </FilaClickable>
   );
 };
 

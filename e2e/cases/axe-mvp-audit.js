@@ -22,20 +22,12 @@ import { runAxe, blockingViolations, summarizeViolation } from "../lib/axe.js";
 export const name = "axe-mvp-audit";
 
 /**
- * Única excepción conocida, deliberada y ya documentada en el código: el
- * `<tr role="button" tabIndex={0}>` de `ListaViajesTabla` (navegar al detalle
- * con teclado) contiene un `Checkbox` y el botón de `RowActionsMenu`, ambos
- * interactivos — axe-core lo marca `nested-interactive` (serio). El propio
- * comentario en `ListaViajesTabla.jsx` ("Se acepta como fix rápido de
- * SHG-QA-002... un rediseño... queda para una tarea SHG-FE de UX", PR #75) ya
- * documenta que el equipo revisó este trade-off y lo aceptó a propósito para
- * no perder la navegación por teclado agregada en SHG-QA-002 — no es un
- * ajuste puntual (redesign del patrón de fila, fuera de alcance de esta
- * tarea) así que NO se corrige acá, sólo se allowlistea explícitamente para
- * que corridas futuras de este caso sigan fallando ante cualquier violación
- * NUEVA sin quedar bloqueadas para siempre por esta ya conocida.
+ * Excepciones conocidas y aceptadas (`{ route, ruleId }`). Hoy no hay ninguna:
+ * el `nested-interactive` de las filas clickables (`<tr role="button">`) y el
+ * `label` de los checkbox de `ListaVehiculosTabla` ya están corregidos (el
+ * detalle se abre con un enlace en el identificador, ver `FilaClickable`).
  */
-const KNOWN_ACCEPTED_VIOLATIONS = [{ route: "viajes", ruleId: "nested-interactive" }];
+const KNOWN_ACCEPTED_VIOLATIONS = [];
 
 const isKnownAccepted = (violation) =>
   KNOWN_ACCEPTED_VIOLATIONS.some((k) => k.route === violation.route && k.ruleId === violation.id);
