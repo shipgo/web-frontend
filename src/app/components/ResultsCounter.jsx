@@ -1,6 +1,6 @@
 import { useMemo, memo } from "react";
 
-import { Text, Skeleton, Group, Button, ActionIcon, Pagination } from "@mantine/core";
+import { Text, Skeleton, Group, Stack, Button, ActionIcon, Pagination } from "@mantine/core";
 
 import { isNumber } from "es-toolkit/compat";
 import { IconRefresh } from "@tabler/icons-react";
@@ -13,13 +13,18 @@ const TEXT_PROPS = {
   miw: "max-content",
 };
 
+// Objetivos táctiles de 44 px en el paginado mobile.
+const MOBILE_PAGINATION_STYLES = { control: { minWidth: 44, height: 44 } };
+
 /**
  * Contador "Mostrando X - Y de N resultados" + botón "Actualizar".
  *
  * Props nuevas opcionales (`onPageChange`, `totalPages`): si se pasan se dibuja
- * además una paginación. En mobile (< sm) todo va en UNA línea sin apilar:
- * "Mostrando 1–10 de 48" + paginación compacta (sólo anterior/siguiente y página
- * actual) y el refresh como botón de ícono. Escritorio: igual que siempre.
+ * además una paginación. En mobile (< sm): con más de una página, paginado compacto
+ * centrado (controles de 44 px) en su fila; debajo, "Mostrando 1–10 de 48" y el
+ * refresh como botón de ícono. Escritorio: todo en una línea.
+ *
+ * Los listados usan `ListFooter`, que ya resuelve escritorio y mobile.
  */
 const ResultsCounter = memo(
   ({ amount, onRefresh, limit = 10, currentPage = 1, isLoading = false, onPageChange, totalPages }) => {
@@ -60,30 +65,33 @@ const ResultsCounter = memo(
         window.scrollTo?.({ top: 0 });
       };
       return (
-        <Group wrap="nowrap" justify="space-between" gap="xs">
-          <Text {...TEXT_PROPS}>
-            Mostrando {start}–{end} de {amount.toLocaleString("es-AR")}
-          </Text>
-          <Group wrap="nowrap" gap="xs">
-            {onPageChange && pages > 1 && (
+        <Stack gap="xs">
+          {onPageChange && pages > 1 && (
+            <Group justify="center">
               <Pagination
-                size="md"
+                gap={6}
                 siblings={0}
                 boundaries={0}
                 withEdges={false}
                 value={currentPage}
                 onChange={handlePageChange}
                 total={pages}
+                styles={MOBILE_PAGINATION_STYLES}
                 aria-label="Paginación"
               />
-            )}
+            </Group>
+          )}
+          <Group wrap="nowrap" justify="space-between" gap="xs" mih={44}>
+            <Text {...TEXT_PROPS} c="dimmed">
+              Mostrando {start}–{end} de {amount.toLocaleString("es-AR")}
+            </Text>
             {onRefresh && (
               <ActionIcon size={44} variant="subtle" onClick={onRefresh} aria-label="Actualizar">
                 <IconRefresh size={20} />
               </ActionIcon>
             )}
           </Group>
-        </Group>
+        </Stack>
       );
     }
 

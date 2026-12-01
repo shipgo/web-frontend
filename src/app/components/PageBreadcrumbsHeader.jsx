@@ -31,6 +31,8 @@ import PageHeaderActions from './PageHeaderActions';
  * @param {string} props.entidad - primer segmento del breadcrumb (ej: "Envíos").
  * @param {string} [props.entidadHref] - href del segmento entidad (default "/").
  * @param {string} props.accion - segmento final / título de la pantalla.
+ * @param {string} [props.tituloMobile] - título corto sólo para mobile, cuando `accion`
+ *   no entra en una línea (ej: "Mantenimiento").
  * @param {string | import('react').ReactNode} [props.descripcion] - texto dimmed
  *   bajo el título, o un nodo propio (ej: badge de estado + código).
  * @param {import('react').ReactNode} [props.children] - acciones extra a la
@@ -44,6 +46,7 @@ const PageBreadcrumbsHeader = ({
   entidad,
   entidadHref = '/',
   accion,
+  tituloMobile,
   descripcion,
   children,
   primaryAction,
@@ -75,7 +78,7 @@ const PageBreadcrumbsHeader = ({
             fz={24}
             style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
           >
-            {accion}
+            {tituloMobile ?? accion}
           </Title>
           {descripcionNode}
         </Box>

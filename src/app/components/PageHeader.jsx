@@ -15,7 +15,7 @@ import PageHeaderActions from './PageHeaderActions';
  *   junto con "Ayuda".
  * `children` se sigue renderizando igual (retrocompatible); migrar una pantalla
  * es mover sus botones a `primaryAction`/`secondaryActions`.
- * En mobile el título es de UNA línea con truncado.
+ * En mobile el título es de UNA línea con truncado y la bajada de hasta DOS.
  */
 const PageHeader = ({ title, subtitle, children, primaryAction, secondaryActions }) => {
   const isMobile = useIsMobile();
@@ -36,7 +36,7 @@ const PageHeader = ({ title, subtitle, children, primaryAction, secondaryActions
           {title}
         </Title>
         {subtitle && (
-          <Text c="dimmed" truncate={isMobile ? 'end' : undefined}>
+          <Text c="dimmed" lineClamp={isMobile ? 2 : undefined} lh={isMobile ? 1.35 : undefined}>
             {subtitle}
           </Text>
         )}

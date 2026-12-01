@@ -1,0 +1,42 @@
+# Unificación de listados y detalles: registro de avance
+
+Objetivo: que listado y detalle de **mantenimientos, usuarios, vehículos, marcas y modelos** se vean como los de
+**viajes y envíos** (referencia), en web de escritorio y web mobile (no la app mobile).
+
+Sin tareas SHG-FE ni issues (pedido del owner): este archivo es el único registro. Al retomar, leerlo y seguir por
+"Estado".
+
+## Flujo acordado
+1. Propuesta en un artefacto, armado por un worker liviano; el revisor itera hasta 95/100.
+2. **Parar y mostrar el resultado al owner. No implementar sin su visto bueno.**
+3. Implementar con worker liviano (haiku o sonnet).
+4. Revisión con opus, iterando hasta 95/100 en escritorio y en mobile.
+
+## Estado
+- [x] 1. Capturas de las pantallas actuales (`unificacion-abm/img/`)
+- [x] 2. Propuesta (`unificacion-abm/propuesta.html`): revisión opus 93 → **99/100**. Publicada (privada):
+      https://claude.ai/artifact/GFGrzawPEmtP4MA5tkHdjq
+- [x] 3. Visto bueno del owner (2026-12-01, "dale": valen las recomendaciones)
+- [ ] 4. Implementación en la rama `feat/unificacion-abm` (workers sonnet sin commitear; commitea el orquestador)
+  - [x] Ola 0 · compartidos (API en `unificacion-abm/API_COMPARTIDOS.md`; 1477 tests OK)
+  - [ ] Ola 1 · A usuarios · B vehículos · C mantenimientos · D catálogo (en paralelo) — **en curso**
+  - [ ] Ola 2 · Envíos y Viajes
+- [ ] 5. Revisión opus hasta 95/100
+
+Rúbrica de puntaje (propuesta e implementación): `unificacion-abm/RUBRICA.md`.
+
+## Cómo sacar las capturas
+Vite en `localhost:5173` (CORS del backend) con `VITE_TURNSTILE_ENABLED=false`, backend local en `:8080` con el seed de
+dev, y `SHOTS_PASSWORD=<password del seed> node docs/unificacion-abm/shots.mjs <dir>` (1440x900 y 390x844).
+
+## Bitácora
+- 2026-12-01: arranca el trabajo desde `main` @ 03d9b87. Capturas tomadas (admin del seed). `/mantenimientos/1` no
+  existe en el seed; se usa el primero de la lista (id 3). Nada commiteado todavía.
+- 2026-12-01: propuesta aprobada por el revisor (99/100) y publicada. El plan de implementación por olas y archivos está
+  dentro de la propuesta (ola 0 compartidos, ola 1 por feature, ola 2 Envíos/Viajes).
+
+## Decisiones (cerradas; detalle y plan por archivo en la propuesta, secciones 4 y 5)
+- D1 sí: los arreglos en compartidos cambian también Envíos y Viajes.
+- D2 sí, en la ola 2. · D3 no (sin detalle de marca/modelo). · D4 no (sin borrado masivo).
+- D5 sí (título mobile "Mantenimiento"). · D6 sí ("Reintentar" en los detalles).
+- Fuera de este trabajo: D7 (historial de estados del vehículo) y D8 (botón "Ver vehículo" en mantenimiento).
