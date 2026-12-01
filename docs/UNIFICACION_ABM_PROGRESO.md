@@ -52,6 +52,11 @@ dev, y `SHOTS_PASSWORD=<password del seed> node docs/unificacion-abm/shots.mjs <
 - Ola 2: verde `green.9` en acciones mobile quizá quede por debajo de 4,5:1 de contraste (calculado, sin medir).
 
 ## Estado final (2026-12-01)
-- Rama `feat/unificacion-abm`, 5 commits sobre `main` @ 03d9b87. Sin push ni PR todavía.
-- Pendiente opcional (sin descuento del revisor): `heading-order` moderado en `/envios/1` (prop `titleOrder` en `DetailSections`);
-  nombre largo cortado en la tarjeta de usuario a 360 px; e2e de axe sin correr con las excepciones vaciadas.
+- PR #331 mergeado en `main` (4a06d58) y desplegado a producción (shipgo-web.vercel.app).
+- Pendientes menores cerrados en `fix/unificacion-pendientes`: `titleOrder={3}` en el detalle de Envíos (sin salto de
+  h2 a h4), nombre de usuario en dos líneas a 360 px, y e2e de axe corridos (`axe-mvp-audit` y `axe-dark-mode-badges`,
+  headless, con las excepciones vacías): 0 violaciones serias. El caso de modo oscuro fallaba desde el rediseño web
+  mobile porque tomaba el primer logo del DOM (el del header mobile, oculto en escritorio): ahora toma el visible.
+- Quedan sin descuento del revisor (ya pasaban antes): contraste del avatar rojo de iniciales (4,22:1) y del badge
+  "Operario de carga" (4,36:1); en Envíos a 360 px los códigos con badge largo siguen cortándose.
+- D7 (historial de estados del vehículo) y D8 (botón "Ver vehículo" en mantenimiento) siguen fuera.

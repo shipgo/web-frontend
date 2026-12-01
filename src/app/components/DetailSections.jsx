@@ -41,8 +41,10 @@ const Contenido = ({ items, children }) => {
  *   Las entradas falsy se omiten (secciones condicionales). `icon` de 24 px; los de `items`, de 16.
  *   `children` va debajo de `items` (texto libre, tablas).
  * @param {string[]} [props.defaultValue] Secciones abiertas al montar en mobile (default: la primera).
+ * @param {2|3|4|5|6} [props.titleOrder=4] Nivel de heading de los títulos en escritorio (3 si no hay tarjeta resumen
+ *   con h3 encima; evita saltar de h2 a h4). El aspecto no cambia.
  */
-const DetailSections = ({ sections = [], defaultValue }) => {
+const DetailSections = ({ sections = [], defaultValue, titleOrder = 4 }) => {
   const isMobile = useIsMobile();
   const visibles = sections.filter(Boolean);
 
@@ -80,7 +82,7 @@ const DetailSections = ({ sections = [], defaultValue }) => {
             <Group gap="xs" wrap="nowrap">
               {icon}
               <Box>
-                <Title order={4} size="lg" fw={600} lh="lg" ff="inherit">
+                <Title order={titleOrder} size="lg" fw={600} lh="lg" ff="inherit">
                   {title}
                 </Title>
                 {subtitle && (

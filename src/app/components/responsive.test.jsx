@@ -605,6 +605,14 @@ describe('DetailSections', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('escritorio: `titleOrder` define el nivel del heading (default 4)', () => {
+    const { unmount } = renderWithProviders(<DetailSections sections={sections} />);
+    expect(screen.getByRole('heading', { level: 4, name: 'Vehículo' })).toBeInTheDocument();
+    unmount();
+    renderWithProviders(<DetailSections sections={sections} titleOrder={3} />);
+    expect(screen.getByRole('heading', { level: 3, name: 'Vehículo' })).toBeInTheDocument();
+  });
+
   it('mobile: un acordeón con la primera sección abierta', async () => {
     mobile.value = true;
     renderWithProviders(<DetailSections sections={sections} />);

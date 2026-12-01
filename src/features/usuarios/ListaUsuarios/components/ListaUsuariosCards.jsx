@@ -35,13 +35,14 @@ const ListaUsuariosCards = ({ items = [], selectedIds, onToggle, onRefresh, chil
               <Group gap="sm" wrap="nowrap">
                 <Avatar
                   size="sm"
+                  style={{ flexShrink: 0 }}
                   radius="xl"
                   color="initials"
                   name={fullName}
                   src={usuario.profile ? `/api${API_URLS.FILES_URL}/${usuario.profile}` : undefined}
                 />
                 <Stack gap={0} miw={0}>
-                  <Text fw={600} truncate>{fullName}</Text>
+                  <Text fw={600} lineClamp={2} style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{fullName}</Text>
                   <Text size="xs" c="dimmed" truncate>@{usuario.username}</Text>
                 </Stack>
               </Group>
