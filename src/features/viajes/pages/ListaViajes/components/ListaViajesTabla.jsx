@@ -78,6 +78,15 @@ const useViajeRowActions = (item, onCancelSuccess) => {
     });
   }
 
+  if (ESTADOS_VIAJE_CON_TRACKING.includes(estado)) {
+    // Ruta absoluta (`~`): `/mapa` no está anidado bajo `/viajes`.
+    actions.push({
+      icon: <IconMapSearch size={18} />,
+      label: 'Ver en el mapa',
+      onClick: () => navigate(`~/mapa?viaje=${item.id}`),
+    });
+  }
+
   if (puedeCancelar(user, estado)) {
     actions.push({
       icon: <IconTrash size={18} />,
@@ -85,15 +94,6 @@ const useViajeRowActions = (item, onCancelSuccess) => {
       color: 'red',
       dividerBefore: true,
       onClick: confirmCancelar,
-    });
-  }
-
-  if (ESTADOS_VIAJE_CON_TRACKING.includes(estado)) {
-    // Ruta absoluta (`~`): `/mapa` no está anidado bajo `/viajes`.
-    actions.push({
-      icon: <IconMapSearch size={18} />,
-      label: 'Ver en el mapa',
-      onClick: () => navigate(`~/mapa?viaje=${item.id}`),
     });
   }
 
@@ -168,6 +168,8 @@ const ViajeRow = ({ item, isSelected, onToggle, onCancelSuccess }) => {
     <Table.Tr
       onClick={() => navigate(`/${item.id}`)}
       onKeyDown={(event) => {
+        // Sólo con el foco en la fila: Enter/Espacio en el checkbox o el menú no navegan.
+        if (event.target !== event.currentTarget) return;
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           navigate(`/${item.id}`);
@@ -187,7 +189,9 @@ const ViajeRow = ({ item, isSelected, onToggle, onCancelSuccess }) => {
         />
       </Table.Td>
 
-      <Table.Td>{item.id}</Table.Td>
+      <Table.Td>
+        <Text size="sm" fw={600}>{item.id}</Text>
+      </Table.Td>
 
       <Table.Td>
         <Group gap="xs" align="center" wrap="nowrap">
@@ -257,7 +261,7 @@ const ListaViajesTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onCa
           <Table.Th>Chofer</Table.Th>
           <Table.Th>Vehículo</Table.Th>
           <Table.Th>Paradas / Envíos</Table.Th>
-          <Table.Th>Acciones</Table.Th>
+          <Table.Th w={100}>Acciones</Table.Th>
         </Table.Tr>
       </Table.Thead>
 

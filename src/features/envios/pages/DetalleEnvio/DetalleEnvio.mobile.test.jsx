@@ -64,6 +64,39 @@ describe('DetalleEnvio en mobile', () => {
     expect(await screen.findByRole('menuitem', { name: /Registrar entrega fallida/, hidden: true })).toBeInTheDocument();
   });
 
+  it('"Imprimir etiqueta" va en el menú de la barra y el encabezado sólo ofrece Ayuda', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Route path="/envios/:id" component={DetalleEnvio} />, { route: '/envios/9' });
+
+    await screen.findByTestId('sticky-action-bar');
+    await user.click(screen.getByRole('button', { name: 'Más opciones' }));
+    expect(await screen.findByRole('menuitem', { name: 'Ayuda', hidden: true })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Imprimir etiqueta', hidden: true })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    expect(await screen.findByRole('menuitem', { name: 'Imprimir etiqueta', hidden: true })).toBeInTheDocument();
+  });
+
+  it('sin permiso de entrega, la acción neutra disponible es la principal de la barra', async () => {
+    useAuthStore.setState({
+      user: new Usuario({ id: 2, username: 'op', authorities: ['ROLE_OPERADOR'] }),
+      isAuthenticated: true,
+    });
+    renderWithProviders(<Route path="/envios/:id" component={DetalleEnvio} />, { route: '/envios/9' });
+
+    const barra = await screen.findByTestId('sticky-action-bar');
+    expect(barra).toHaveTextContent('Imprimir etiqueta');
+    expect(barra).not.toHaveTextContent('Entregar');
+  });
+
+  it('sin ninguna acción disponible no hay barra', async () => {
+    envioApi.getById.mockResolvedValue({ ...ENVIO, estado: 'entregado', codigoSeguimiento: null, editable: false });
+    renderWithProviders(<Route path="/envios/:id" component={DetalleEnvio} />, { route: '/envios/9' });
+
+    await screen.findByRole('button', { name: 'Paquetes' });
+    expect(screen.queryByTestId('sticky-action-bar')).not.toBeInTheDocument();
+  });
+
   it('las secciones son un acordeón con la primera abierta', async () => {
     renderWithProviders(<Route path="/envios/:id" component={DetalleEnvio} />, { route: '/envios/9' });
 

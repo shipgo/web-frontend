@@ -186,7 +186,7 @@ describe('ListaEnvios', () => {
     expect(await screen.findByText('SHG-DEV-0002')).toBeInTheDocument();
 
     const table = screen.getByRole('table');
-    await user.click(within(table).getByRole('button'));
+    await user.click(within(table).getByRole('button', { name: /^Acciones de/ }));
     await user.click(await screen.findByRole('menuitem', { name: 'Eliminar', hidden: true }));
     await user.click(await screen.findByRole('button', { name: 'Eliminar' }));
 
@@ -194,6 +194,58 @@ describe('ListaEnvios', () => {
     expect(
       await screen.findByText(/porque está en estado 'entregado'/),
     ).toBeInTheDocument();
+  });
+
+  describe('fila clickable y menú plano', () => {
+    beforeEach(() => {
+      window.history.pushState({}, '', '/');
+      envioApi.get.mockResolvedValue({ content: [ENVIO_EN_SUCURSAL], totalElements: 1, totalPages: 1 });
+    });
+
+    it('clickear la fila o pulsar Enter sobre ella abre el detalle', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<ListaEnvios />);
+
+      await user.click(await screen.findByText('SHG-DEV-0001'));
+      await waitFor(() => expect(window.location.pathname).toBe('/envios/1'));
+
+      window.history.pushState({}, '', '/');
+      screen.getByRole('button', { name: 'Ver detalle del envío SHG-DEV-0001' }).focus();
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(window.location.pathname).toBe('/envios/1'));
+    });
+
+    it('Enter o Espacio sobre el checkbox o el menú no abren el detalle', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<ListaEnvios />);
+
+      const checkbox = await screen.findByRole('checkbox', { name: 'Seleccionar envío SHG-DEV-0001' });
+      checkbox.focus();
+      await user.keyboard(' ');
+      expect(checkbox).toBeChecked();
+      await user.keyboard('{Enter}');
+
+      screen.getByRole('button', { name: 'Acciones de SHG-DEV-0001' }).focus();
+      await user.keyboard('{Enter}');
+      expect(window.location.pathname).toBe('/');
+    });
+
+    it('el menú es plano, sin grupos, con "Eliminar" al final', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<ListaEnvios />);
+
+      await user.click(await screen.findByRole('button', { name: 'Acciones de SHG-DEV-0001' }));
+      await screen.findByRole('menuitem', { name: 'Eliminar', hidden: true }, { timeout: 3000 });
+
+      expect(screen.getAllByRole('menuitem', { hidden: true }).map((item) => item.textContent)).toEqual([
+        'Ver detalles',
+        'Editar',
+        'Ver en el mapa',
+        'Imprimir etiqueta',
+        'Eliminar',
+      ]);
+      expect(screen.queryByText('Opciones')).not.toBeInTheDocument();
+    });
   });
 
   it('cambiar de página manda el índice 0-based que espera el backend', async () => {
@@ -451,7 +503,7 @@ describe('ListaEnvios', () => {
     expect(await screen.findByText('SHG-DEV-0001')).toBeInTheDocument();
 
     const table = screen.getByRole('table');
-    await user.click(within(table).getByRole('button'));
+    await user.click(within(table).getByRole('button', { name: /^Acciones de/ }));
     await user.click(await screen.findByRole('menuitem', { name: 'Eliminar', hidden: true }));
     await user.click(await screen.findByRole('button', { name: 'Eliminar' }));
 

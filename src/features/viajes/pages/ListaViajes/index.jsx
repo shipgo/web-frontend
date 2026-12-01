@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Card, Flex, Pagination, Text } from '@mantine/core';
 import { useSet } from '@mantine/hooks';
 
 import PageContainer from '@components/PageContainer';
+import ListContainer from '@components/ListContainer';
+import ListFooter from '@components/ListFooter';
 import ResponsiveList from '@components/ResponsiveList';
-import ResultsCounter from '@components/ResultsCounter';
 import SelectionBanner from '@components/SelectionBanner';
 
 import { estadoLabel, normalizarEstado } from '@domain/estados';
 import { viajeApi } from '@api';
-import { useIsMobile } from '@hooks/useIsMobile';
 import { useBulkDelete } from '@hooks/useBulkDelete';
 import { useCsvExport } from '@hooks/useCsvExport';
 import { useExportSelectedCsv } from '@hooks/useExportSelectedCsv';
@@ -27,7 +26,6 @@ import { VIAJES_CSV_COLUMNS } from './listaViajes.csv';
 const ESTADOS_LISTA = listaEstados({ singular: 'viaje', plural: 'viajes', genero: 'm' });
 
 const ListaViajes = () => {
-  const isMobile = useIsMobile();
   const { params, setPage, setFilters, clearFilters, refetch, viajesQuery, fetchExportRows, PAGE_LIMIT } =
     useGetViajes();
   const { data = {}, isFetching: isLoading, isError } = viajesQuery;
@@ -99,8 +97,6 @@ const ListaViajes = () => {
     }
   };
 
-  const showPagination = data.total > PAGE_LIMIT;
-
   return (
     <PageContainer>
       <ListaViajesHeader
@@ -120,7 +116,7 @@ const ListaViajes = () => {
         onDelete={onBulkDeleteViajes}
       />
 
-      <Card {...(isMobile ? { p: 0, bg: 'transparent', style: { border: 'none' } } : {})}>
+      <ListContainer>
         <ResponsiveList
           items={data.results}
           selectedIds={selectedIds}
@@ -150,33 +146,16 @@ const ListaViajes = () => {
             onCancelSuccess={refetch}
           />
         </ResponsiveList>
-      </Card>
+      </ListContainer>
 
-      {isMobile ? (
-        <ResultsCounter
-          amount={data.total}
-          isLoading={isLoading}
-          limit={PAGE_LIMIT}
-          currentPage={params.page}
-          onPageChange={setPage}
-          totalPages={Math.ceil(data.total / PAGE_LIMIT) || 1}
-          onRefresh={refetch}
-        />
-      ) : (
-      <Flex align="center">
-        <Pagination
-          value={params.page}
-          onChange={setPage}
-          total={Math.ceil(data.total / PAGE_LIMIT) || 1}
-          disabled={!showPagination}
-        />
-        <Text c="dimmed" ml="auto">
-          {data.total > 0
-            ? `Mostrando ${(params.page - 1) * PAGE_LIMIT + 1} - ${Math.min(params.page * PAGE_LIMIT, data.total)} de ${data.total} resultados`
-            : '0 resultados'}
-        </Text>
-      </Flex>
-      )}
+      <ListFooter
+        total={data.total}
+        page={params.page}
+        pageSize={PAGE_LIMIT}
+        onPageChange={setPage}
+        onRefresh={refetch}
+        isLoading={isLoading}
+      />
     </PageContainer>
   );
 };

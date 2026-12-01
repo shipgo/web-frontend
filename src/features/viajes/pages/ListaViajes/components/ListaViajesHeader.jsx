@@ -1,5 +1,5 @@
 import { Link } from 'wouter';
-import { IconFileTypeCsv, IconMailPlus } from '@tabler/icons-react';
+import { IconFileTypeCsv, IconPlus } from '@tabler/icons-react';
 
 import PageHeader from '@components/PageHeader';
 
@@ -9,7 +9,7 @@ const ListaViajesHeader = ({ onExportCsv, isExporting, exportDisabled }) => (
     subtitle="Planificá y seguí tus viajes"
     primaryAction={{
       label: 'Crear viaje',
-      icon: <IconMailPlus />,
+      icon: <IconPlus size={18} />,
       component: Link,
       to: '/crear',
     }}

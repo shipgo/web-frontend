@@ -79,6 +79,38 @@ describe("ListaViajes", () => {
     await waitFor(() => expect(window.location.pathname).toBe("/42"));
   });
 
+  it("Enter o Espacio sobre el checkbox o el menú no abren el detalle", async () => {
+    const user = userEvent.setup();
+    window.history.pushState({}, "", "/");
+    viajeApi.get.mockResolvedValue({ content: [VIAJE], totalElements: 1, totalPages: 1 });
+
+    renderWithProviders(<ListaViajes />);
+
+    const checkbox = await screen.findByRole("checkbox", { name: "Seleccionar viaje 42" });
+    checkbox.focus();
+    await user.keyboard(" ");
+    expect(checkbox).toBeChecked();
+    await user.keyboard("{Enter}");
+
+    screen.getByRole("button", { name: "Acciones del viaje 42" }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(window.location.pathname).toBe("/");
+  });
+
+  it("Enter con el foco en la fila abre el detalle", async () => {
+    const user = userEvent.setup();
+    window.history.pushState({}, "", "/");
+    viajeApi.get.mockResolvedValue({ content: [VIAJE], totalElements: 1, totalPages: 1 });
+
+    renderWithProviders(<ListaViajes />);
+
+    (await screen.findByRole("button", { name: "Ver detalle del viaje 42" })).focus();
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => expect(window.location.pathname).toBe("/42"));
+  });
+
   it("clickear 'En curso' vuelve a pedir los viajes con estado=en_camino", async () => {
     const user = userEvent.setup();
     viajeApi.get.mockResolvedValue({ content: [], totalElements: 0, totalPages: 0 });

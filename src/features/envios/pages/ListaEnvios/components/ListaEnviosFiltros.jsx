@@ -3,12 +3,13 @@ import { useState, useRef } from 'react';
 import { useForm } from '@mantine/form';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { DatePickerInput } from '@mantine/dates';
-import { Card, Chip, Loader, MultiSelect, TextInput } from '@mantine/core';
+import { Loader, MultiSelect, TextInput } from '@mantine/core';
 import { IconSearch } from '@tabler/icons-react';
 
 import dayjs from 'dayjs';
 
-import FilterSheet from '@components/FilterSheet';
+import FiltersCard from '@components/FiltersCard';
+import QuickFilterChip from '@components/QuickFilterChip';
 import { useFieldSize } from '@components/useFieldSize';
 import { useIsMobile } from '@hooks/useIsMobile';
 import { estadoOptions } from '@domain/estados';
@@ -104,67 +105,63 @@ const ListaEnviosFiltros = ({ disabled, onFiltersChange, activeCount = 0, result
   };
 
   return (
-    <Card component="search">
-      <FilterSheet
-        activeCount={activeCount}
-        resultsCount={resultsCount}
-        onClear={onClear}
-        search={
-          <TextInput
-            {...form.getInputProps('search')}
-            size={size}
-            flex={1}
-            label="Buscar envío"
-            placeholder="Nombre, apellido o código de seguimiento..."
-            rightSection={disabled ? <Loader size={16} /> : <IconSearch size={18} />}
-          />
-        }
-        quickFilters={QUICK_FILTERS.map(({ label }) => (
-          <Chip
-            key={label}
-            size={isMobile ? 'md' : undefined}
-            disabled={disabled}
-            variant="light"
-            checked={selectedQuickFilter === label}
-            onChange={() => handleQuickFilterChange(label)}
-          >
-            {label}
-          </Chip>
-        ))}
-      >
+    <FiltersCard
+      activeCount={activeCount}
+      resultsCount={resultsCount}
+      onClear={onClear}
+      search={
         <TextInput
-          {...form.getInputProps('destino')}
+          {...form.getInputProps('search')}
           size={size}
           flex={1}
-          label="Destino"
-          placeholder="Calle, localidad o provincia..."
-          rightSection={<IconSearch size={18} />}
+          label="Buscar envío"
+          placeholder="Nombre, apellido o código de seguimiento..."
+          rightSection={disabled ? <Loader size={16} /> : <IconSearch size={18} />}
         />
+      }
+      quickFilters={QUICK_FILTERS.map(({ label }) => (
+        <QuickFilterChip
+          key={label}
+          disabled={disabled}
+          checked={selectedQuickFilter === label}
+          onChange={() => handleQuickFilterChange(label)}
+        >
+          {label}
+        </QuickFilterChip>
+      ))}
+    >
+      <TextInput
+        {...form.getInputProps('destino')}
+        size={size}
+        flex={1}
+        label="Destino"
+        placeholder="Calle, localidad o provincia..."
+        rightSection={<IconSearch size={18} />}
+      />
 
-        <DatePickerInput
-          {...form.getInputProps('date')}
-          size={size}
-          flex={1}
-          type="range"
-          clearable
-          dropdownType={isMobile ? 'modal' : 'popover'}
-          label="Fecha de creación"
-          placeholder="Seleccioná un rango"
-        />
+      <DatePickerInput
+        {...form.getInputProps('date')}
+        size={size}
+        flex={1}
+        type="range"
+        clearable
+        dropdownType={isMobile ? 'modal' : 'popover'}
+        label="Fecha de creación"
+        placeholder="Seleccioná un rango"
+      />
 
-        <MultiSelect
-          {...form.getInputProps('estado')}
-          size={size}
-          flex={1}
-          label="Estado"
-          placeholder="Seleccioná..."
-          data={ESTADO_OPTIONS}
-          clearable
-          maxDropdownHeight={320}
-          styles={MULTISELECT_STYLES}
-        />
-      </FilterSheet>
-    </Card>
+      <MultiSelect
+        {...form.getInputProps('estado')}
+        size={size}
+        flex={1}
+        label="Estado"
+        placeholder="Seleccioná..."
+        data={ESTADO_OPTIONS}
+        clearable
+        maxDropdownHeight={320}
+        styles={MULTISELECT_STYLES}
+      />
+    </FiltersCard>
   );
 };
 

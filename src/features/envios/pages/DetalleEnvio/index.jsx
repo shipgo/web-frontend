@@ -1,24 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import {
-  Accordion,
   ActionIcon,
   Alert,
   Anchor,
   Badge,
   Box,
   Button,
-  Card,
   CopyButton,
-  Divider,
   Group,
   Paper,
-  SimpleGrid,
   Stack,
   Table,
   Text,
   Timeline,
-  Title,
   Tooltip,
 } from "@mantine/core";
 import {
@@ -43,8 +38,9 @@ import {
 
 import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
+import DetailSections from "@components/DetailSections";
 import ScreenContainer from "@components/ScreenContainer";
-import StickyActionBar from "@components/StickyActionBar";
+import StickyActionBar, { STICKY_ACTION_BAR_HEIGHT } from "@components/StickyActionBar";
 import { useIsMobile } from "@hooks/useIsMobile";
 import { isNotFoundError } from "@utils/httpErrors";
 import { envioApi } from "@api";
@@ -55,75 +51,8 @@ import { useAuthStore } from "@stores/auth.store";
 import { TIPO_ENTREGA } from "../../constants";
 import { esEnvioEditable, getRecorridoActual, getViajeAsociado } from "../../utils";
 import { puedeAccionarEntrega, puedeConfirmarRetiro } from "./acciones";
+import { buildAccionesMobile } from "./accionesMobile";
 import { useEnvioAcciones } from "./hooks/useEnvioAcciones";
-
-const InfoItem = ({ icon, label, value }) => (
-  <Box>
-    <Group gap="xs" mb={4}>
-      {icon}
-      <Text size="xs" c="dimmed" tt="uppercase" fw={600}>
-        {label}
-      </Text>
-    </Group>
-    <Text size="sm" fw={500}>
-      {value || "-"}
-    </Text>
-  </Box>
-);
-
-/**
- * Sección del detalle. Escritorio: la tarjeta de siempre. Mobile: ítem de un
- * `Accordion` (el padre lo arma `DetalleEnvio`).
- */
-const Seccion = ({ isMobile, value, icon, title, subtitle, header, divider = true, children }) => {
-  if (isMobile) {
-    return (
-      <Accordion.Item value={value}>
-        <Accordion.Control icon={icon} aria-label={title}>
-          <Text fw={600}>{title}</Text>
-          {subtitle && (
-            <Text size="xs" c="dimmed">
-              {subtitle}
-            </Text>
-          )}
-        </Accordion.Control>
-        <Accordion.Panel>{children}</Accordion.Panel>
-      </Accordion.Item>
-    );
-  }
-
-  return (
-    <Card withBorder shadow="sm">
-      <Stack gap="md">
-        {header ?? (
-          <Group gap="xs">
-            {icon}
-            <Box>
-              <Text size="lg" fw={600}>
-                {title}
-              </Text>
-              <Text size="sm" c="dimmed">
-                {subtitle}
-              </Text>
-            </Box>
-          </Group>
-        )}
-        {divider && <Divider />}
-        {children}
-      </Stack>
-    </Card>
-  );
-};
-
-/** Mobile: las secciones son un único `Accordion`; escritorio: tarjetas apiladas (fragmento). */
-const SeccionesWrapper = ({ isMobile, children }) =>
-  isMobile ? (
-    <Accordion multiple defaultValue={["ubicacion"]} variant="separated">
-      {children}
-    </Accordion>
-  ) : (
-    <>{children}</>
-  );
 
 const fechaHistorial = (item) => item.fechaHoraInicio ?? item.fecha;
 
@@ -220,47 +149,23 @@ const DetalleEnvio = () => {
   const viajeAsociado = getViajeAsociado(envio);
   const recorridoEstadoInfo = recorridoActual ? estadoBadge("recorrido", recorridoActual.estado) : null;
 
-  // Web mobile: la acción principal de estado (Entregar / Confirmar retiro) va en una barra
-  // fija abajo con el resto en su menú; Imprimir etiqueta y Editar van al menú del encabezado.
-  const accionesMobile = {
-    secundarias: [
-      envio?.codigoSeguimiento && {
-        label: "Imprimir etiqueta",
-        icon: <IconPrinter size={16} />,
-        onClick: () => navigate(`~/envios/${id}/etiqueta`),
-      },
-      canEdit && {
-        label: "Editar",
-        icon: <IconEdit size={16} />,
-        onClick: () => navigate(`~/envios/editar/${id}`),
-      },
-    ].filter(Boolean),
-    barra: canAccionarEstado
-      ? {
-          label: "Entregar",
-          icon: <IconTruckDelivery size={18} />,
-          onClick: confirmEntregar,
-          actions: [
-            {
-              label: "Registrar entrega fallida",
-              icon: <IconBan size={16} />,
-              color: "red",
-              onClick: confirmFalloEntrega,
-            },
-          ],
-        }
-      : canConfirmarRetiro
-        ? {
-            label: "Confirmar retiro",
-            icon: <IconBuildingStore size={18} />,
-            onClick: confirmRetiroSucursal,
-            actions: [],
-          }
-        : null,
-  };
+  const accionesMobile =
+    isMobile && envio && !loading && !error && !notFound
+      ? buildAccionesMobile({
+          puedeEntregar: canAccionarEstado,
+          puedeRetirar: canConfirmarRetiro,
+          puedeImprimir: !!envio.codigoSeguimiento,
+          puedeEditar: canEdit,
+          onEntregar: confirmEntregar,
+          onFalloEntrega: confirmFalloEntrega,
+          onConfirmarRetiro: confirmRetiroSucursal,
+          onImprimir: () => navigate(`~/envios/${id}/etiqueta`),
+          onEditar: () => navigate(`~/envios/editar/${id}`),
+        })
+      : null;
 
   return (
-    <PageContainer>
+    <PageContainer pb={accionesMobile ? STICKY_ACTION_BAR_HEIGHT + 16 : undefined}>
       {notFound && !loading && <PageBreadcrumbsHeader entidad="Envíos" accion="Detalle de envío" />}
       <ScreenContainer
         onLoading={{ show: loading, description: 'Cargando envío...' }}
@@ -287,7 +192,6 @@ const DetalleEnvio = () => {
             <PageBreadcrumbsHeader
         entidad="Envíos"
         accion="Detalle de envío"
-        secondaryActions={isMobile ? accionesMobile.secundarias : undefined}
         descripcion={
           <Group gap={4}>
             {envio.estado && (
@@ -405,99 +309,90 @@ const DetalleEnvio = () => {
         </Alert>
       )}
 
-      <SeccionesWrapper isMobile={isMobile}>
-      <Seccion isMobile={isMobile} value="ubicacion" icon={<IconBuilding size={24} />} title="Ubicación actual y seguimiento" subtitle="Origen, ubicación actual y fecha de entrega">
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
-            <InfoItem
-              icon={<IconBuilding size={16} />}
-              label="Sucursal de origen"
-              value={envio.sucursalOrigen?.nombre}
-            />
-            <InfoItem
-              icon={<IconBuilding size={16} />}
-              label="Sucursal actual"
-              value={envio.sucursal?.nombre}
-            />
-            <InfoItem
-              icon={<IconMapPin size={16} />}
-              label="Fecha de entrega"
-              value={envio.fechaEntrega ? formatFecha(envio.fechaEntrega) : null}
-            />
-          </SimpleGrid>
-      </Seccion>
-      <Seccion isMobile={isMobile} value="contacto" icon={<IconUser size={24} />} title="Remitente y destinatario" subtitle="Datos de contacto del envío">
-          <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
-            <InfoItem
-              icon={<IconUser size={16} />}
-              label="Nombre del destinatario"
-              value={`${envio.nombre ?? ""} ${envio.apellido ?? ""}`.trim()}
-            />
-            <InfoItem
-              icon={<IconMail size={16} />}
-              label="Email del remitente"
-              value={envio.emailRemitente}
-            />
-            <InfoItem
-              icon={<IconMail size={16} />}
-              label="Email del destinatario"
-              value={envio.emailReceptor}
-            />
-            <InfoItem
-              icon={<IconPhone size={16} />}
-              label="Teléfono"
-              value={
-                envio.prefijo || envio.telefono
-                  ? `${envio.prefijo ?? ""} ${envio.telefono ?? ""}`.trim()
-                  : null
-              }
-            />
-            {/* `dniReceptor` (SHG-BE-042): sólo presente una vez entregado el envío
-                (`@JsonInclude(NON_EMPTY)`). A diferencia de `palabraEntrega`, este
-                campo SÍ es visible para el operador — es el dato de auditoría de
-                quién recibió el envío. NUNCA mostrar `palabraEntrega` acá. */}
-            {envio.dniReceptor && (
-              <InfoItem
-                icon={<IconUser size={16} />}
-                label="DNI de quien recibió"
-                value={envio.dniReceptor}
-              />
-            )}
-          </SimpleGrid>
-      </Seccion>
-      <Seccion isMobile={isMobile} value="destino" icon={esRetiroSucursal ? <IconBuildingStore size={24} /> : <IconMapPin size={24} />} title="Destino" subtitle={esRetiroSucursal ? "Retiro en sucursal" : "Dirección de entrega"}>
-          {esRetiroSucursal ? (
-            <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
-              <InfoItem
-                icon={<IconBuildingStore size={16} />}
-                label="Sucursal de retiro"
-                value={sucursalRetiro?.nombre}
-              />
-              <InfoItem icon={<IconMapPin size={16} />} label="Dirección" value={direccionRetiro} />
-              <InfoItem icon={<IconMapPin size={16} />} label="Localidad" value={localidadRetiro.nombre} />
-              <InfoItem icon={<IconMapPin size={16} />} label="Provincia" value={provinciaRetiro.nombre} />
-            </SimpleGrid>
-          ) : (
-            <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
-              <InfoItem icon={<IconMapPin size={16} />} label="Dirección" value={direccion} />
-              {/* `piso`/`departamento` (SHG-BE-041): opcionales, sólo se muestran si vienen cargados. */}
-              {destino.piso && (
-                <InfoItem icon={<IconMapPin size={16} />} label="Piso" value={destino.piso} />
-              )}
-              {destino.departamento && (
-                <InfoItem icon={<IconMapPin size={16} />} label="Departamento" value={destino.departamento} />
-              )}
-              <InfoItem icon={<IconMapPin size={16} />} label="Localidad" value={localidad.nombre} />
-              <InfoItem icon={<IconMapPin size={16} />} label="Provincia" value={provincia.nombre} />
-            </SimpleGrid>
-          )}
-      </Seccion>
-      <Seccion isMobile={isMobile} value="paquetes" icon={<IconPackage size={24} />} title="Paquetes" subtitle={`${detalleEnvios.length} ${detalleEnvios.length === 1 ? "paquete" : "paquetes"} · ${formatPeso(pesoTotal)} en total`}>
-          {detalleEnvios.length === 0 ? (
-            <Text c="dimmed" size="sm">
-              Este envío no tiene paquetes cargados
-            </Text>
-          ) : (
-            isMobile ? (
+      <DetailSections
+        sections={[
+          {
+            value: "ubicacion",
+            icon: <IconBuilding size={24} />,
+            title: "Ubicación actual y seguimiento",
+            subtitle: "Origen, ubicación actual y fecha de entrega",
+            items: [
+              { icon: <IconBuilding size={16} />, label: "Sucursal de origen", value: envio.sucursalOrigen?.nombre },
+              { icon: <IconBuilding size={16} />, label: "Sucursal actual", value: envio.sucursal?.nombre },
+              {
+                icon: <IconMapPin size={16} />,
+                label: "Fecha de entrega",
+                value: envio.fechaEntrega ? formatFecha(envio.fechaEntrega) : null,
+              },
+            ],
+          },
+          {
+            value: "contacto",
+            icon: <IconUser size={24} />,
+            title: "Remitente y destinatario",
+            subtitle: "Datos de contacto del envío",
+            items: [
+              {
+                icon: <IconUser size={16} />,
+                label: "Nombre del destinatario",
+                value: `${envio.nombre ?? ""} ${envio.apellido ?? ""}`.trim(),
+              },
+              { icon: <IconMail size={16} />, label: "Email del remitente", value: envio.emailRemitente },
+              { icon: <IconMail size={16} />, label: "Email del destinatario", value: envio.emailReceptor },
+              {
+                icon: <IconPhone size={16} />,
+                label: "Teléfono",
+                value:
+                  envio.prefijo || envio.telefono
+                    ? `${envio.prefijo ?? ""} ${envio.telefono ?? ""}`.trim()
+                    : null,
+              },
+              // `dniReceptor` (SHG-BE-042): sólo presente una vez entregado el envío
+              // (`@JsonInclude(NON_EMPTY)`). A diferencia de `palabraEntrega`, este
+              // campo SÍ es visible para el operador — es el dato de auditoría de
+              // quién recibió el envío. NUNCA mostrar `palabraEntrega` acá.
+              envio.dniReceptor && {
+                icon: <IconUser size={16} />,
+                label: "DNI de quien recibió",
+                value: envio.dniReceptor,
+              },
+            ],
+          },
+          {
+            value: "destino",
+            icon: esRetiroSucursal ? <IconBuildingStore size={24} /> : <IconMapPin size={24} />,
+            title: "Destino",
+            subtitle: esRetiroSucursal ? "Retiro en sucursal" : "Dirección de entrega",
+            items: esRetiroSucursal
+              ? [
+                  { icon: <IconBuildingStore size={16} />, label: "Sucursal de retiro", value: sucursalRetiro?.nombre },
+                  { icon: <IconMapPin size={16} />, label: "Dirección", value: direccionRetiro },
+                  { icon: <IconMapPin size={16} />, label: "Localidad", value: localidadRetiro.nombre },
+                  { icon: <IconMapPin size={16} />, label: "Provincia", value: provinciaRetiro.nombre },
+                ]
+              : [
+                  { icon: <IconMapPin size={16} />, label: "Dirección", value: direccion },
+                  // `piso`/`departamento` (SHG-BE-041): opcionales, sólo se muestran si vienen cargados.
+                  destino.piso && { icon: <IconMapPin size={16} />, label: "Piso", value: destino.piso },
+                  destino.departamento && {
+                    icon: <IconMapPin size={16} />,
+                    label: "Departamento",
+                    value: destino.departamento,
+                  },
+                  { icon: <IconMapPin size={16} />, label: "Localidad", value: localidad.nombre },
+                  { icon: <IconMapPin size={16} />, label: "Provincia", value: provincia.nombre },
+                ],
+          },
+          {
+            value: "paquetes",
+            icon: <IconPackage size={24} />,
+            title: "Paquetes",
+            subtitle: `${detalleEnvios.length} ${detalleEnvios.length === 1 ? "paquete" : "paquetes"} · ${formatPeso(pesoTotal)} en total`,
+            children: detalleEnvios.length === 0 ? (
+              <Text c="dimmed" size="sm">
+                Este envío no tiene paquetes cargados
+              </Text>
+            ) : isMobile ? (
               <Stack gap="xs">
                 {detalleEnvios.map((d, index) => (
                   <Paper key={d.id ?? index} withBorder p="sm" radius="md">
@@ -516,120 +411,123 @@ const DetalleEnvio = () => {
                 ))}
               </Stack>
             ) : (
-            <Table striped highlightOnHover>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>#</Table.Th>
-                  <Table.Th>Categoría</Table.Th>
-                  <Table.Th>Peso</Table.Th>
-                  <Table.Th>Descripción</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {detalleEnvios.map((d, index) => (
-                  <Table.Tr key={d.id ?? index}>
-                    <Table.Td>{index + 1}</Table.Td>
-                    <Table.Td>{d.categoria?.nombre ?? "-"}</Table.Td>
-                    <Table.Td>{formatPeso(d.peso)}</Table.Td>
-                    <Table.Td>{d.descripcion || "-"}</Table.Td>
+              <Table striped highlightOnHover>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>#</Table.Th>
+                    <Table.Th>Categoría</Table.Th>
+                    <Table.Th>Peso</Table.Th>
+                    <Table.Th>Descripción</Table.Th>
                   </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-            )
-          )}
-      </Seccion>
-      <Seccion isMobile={isMobile} value="viaje" icon={<IconRoute size={24} />} title="Viaje" subtitle="Estado de la parada de este envío">
-          {!recorridoActual || !viajeAsociado ? (
-            <Text c="dimmed" size="sm">
-              Este envío todavía no fue asignado a un viaje.
-            </Text>
-          ) : (
-            <Group justify="space-between" wrap="wrap">
-              <Box>
-                <Group gap="xs" mb={4}>
-                  <Anchor fw={600} onClick={() => navigate(`~/viajes/${viajeAsociado.id}`)}>
-                    Viaje #{viajeAsociado.id}
-                  </Anchor>
-                  {/* `c={recorridoEstadoInfo.textColor}`: ver
-                      `BADGE_TEXT_CONTRAST_OVERRIDE` en `@domain/estados` —
-                      sin esto, "En camino"/"Finalizado" no llegan a 4.5:1
-                      (axe-core `color-contrast`, SHG-FE-041). `undefined`
-                      para el resto de los estados, sin efecto. */}
-                  <Badge color={recorridoEstadoInfo.color} variant="light" c={recorridoEstadoInfo.textColor}>
-                    {recorridoEstadoInfo.label}
-                  </Badge>
-                </Group>
-                <Text size="sm" c="dimmed">
-                  {destinoRecorrido(recorridoActual)}
-                </Text>
-              </Box>
-              {/* `c="var(--shg-button-text-primary)"`: ver ese token en
-                  `cssVariablesResolver.js` (SHG-FE-069) — sin esto, el texto
-                  del color primario en `variant="light"` no llega a 4.5:1 en
-                  dark mode (axe-core `color-contrast`, detectado en
-                  SHG-FE-060/SHG-FE-067 y pospuesto dos veces). */}
-              <Button
-                variant="light"
-                leftSection={<IconRoute size={16} />}
-                onClick={() => navigate(`~/viajes/${viajeAsociado.id}`)}
-                c="var(--shg-button-text-primary)"
-              >
-                Ver viaje
-              </Button>
-            </Group>
-          )}
-      </Seccion>
-      <Seccion
-        isMobile={isMobile}
-        value="historial"
-        icon={<IconCircleDot size={24} />}
-        title="Historial de estados"
-        divider={false}
-        header={<Title order={4}>Historial de estados</Title>}
-      >
-          {historial.length === 0 ? (
-            <Text c="dimmed" size="sm">
-              Este envío todavía no tiene historial de estados.
-            </Text>
-          ) : (
-            <Timeline active={historial.length - 1} bulletSize={22} lineWidth={2}>
-              {historial.map((item, index) => {
-                const { color } = estadoBadge("envio", item.estado);
-                return (
-                  <Timeline.Item
-                    key={item.id ?? index}
-                    bullet={<IconCircleDot size={14} />}
-                    color={color}
-                    title={estadoLabel("envio", item.estado)}
-                    data-testid="historial-estado-item"
-                  >
-                    <Text size="xs" c="dimmed">
-                      {formatFechaHora(fechaHistorial(item))}
-                    </Text>
-                    {item.motivo && (
-                      <Text size="sm" mt={2}>
-                        {item.motivo}
+                </Table.Thead>
+                <Table.Tbody>
+                  {detalleEnvios.map((d, index) => (
+                    <Table.Tr key={d.id ?? index}>
+                      <Table.Td>{index + 1}</Table.Td>
+                      <Table.Td>{d.categoria?.nombre ?? "-"}</Table.Td>
+                      <Table.Td>{formatPeso(d.peso)}</Table.Td>
+                      <Table.Td>{d.descripcion || "-"}</Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            ),
+          },
+          {
+            value: "viaje",
+            icon: <IconRoute size={24} />,
+            title: "Viaje",
+            subtitle: "Estado de la parada de este envío",
+            children: !recorridoActual || !viajeAsociado ? (
+              <Text c="dimmed" size="sm">
+                Este envío todavía no fue asignado a un viaje.
+              </Text>
+            ) : (
+              <Group justify="space-between" wrap="wrap">
+                <Box>
+                  <Group gap="xs" mb={4}>
+                    <Anchor fw={600} onClick={() => navigate(`~/viajes/${viajeAsociado.id}`)}>
+                      Viaje #{viajeAsociado.id}
+                    </Anchor>
+                    {/* `c={recorridoEstadoInfo.textColor}`: ver
+                        `BADGE_TEXT_CONTRAST_OVERRIDE` en `@domain/estados` —
+                        sin esto, "En camino"/"Finalizado" no llegan a 4.5:1
+                        (axe-core `color-contrast`, SHG-FE-041). `undefined`
+                        para el resto de los estados, sin efecto. */}
+                    <Badge color={recorridoEstadoInfo.color} variant="light" c={recorridoEstadoInfo.textColor}>
+                      {recorridoEstadoInfo.label}
+                    </Badge>
+                  </Group>
+                  <Text size="sm" c="dimmed">
+                    {destinoRecorrido(recorridoActual)}
+                  </Text>
+                </Box>
+                {/* `c="var(--shg-button-text-primary)"`: ver ese token en
+                    `cssVariablesResolver.js` (SHG-FE-069) — sin esto, el texto
+                    del color primario en `variant="light"` no llega a 4.5:1 en
+                    dark mode (axe-core `color-contrast`, detectado en
+                    SHG-FE-060/SHG-FE-067 y pospuesto dos veces). */}
+                <Button
+                  variant="light"
+                  leftSection={<IconRoute size={16} />}
+                  onClick={() => navigate(`~/viajes/${viajeAsociado.id}`)}
+                  c="var(--shg-button-text-primary)"
+                >
+                  Ver viaje
+                </Button>
+              </Group>
+            ),
+          },
+          {
+            value: "historial",
+            icon: <IconCircleDot size={24} />,
+            title: "Historial de estados",
+            subtitle: "Cambios de estado del envío",
+            children: historial.length === 0 ? (
+              <Text c="dimmed" size="sm">
+                Este envío todavía no tiene historial de estados.
+              </Text>
+            ) : (
+              <Timeline active={historial.length - 1} bulletSize={22} lineWidth={2}>
+                {historial.map((item, index) => {
+                  const { color } = estadoBadge("envio", item.estado);
+                  return (
+                    <Timeline.Item
+                      key={item.id ?? index}
+                      bullet={<IconCircleDot size={14} />}
+                      color={color}
+                      title={estadoLabel("envio", item.estado)}
+                      data-testid="historial-estado-item"
+                    >
+                      <Text size="xs" c="dimmed">
+                        {formatFechaHora(fechaHistorial(item))}
                       </Text>
-                    )}
-                  </Timeline.Item>
-                );
-              })}
-            </Timeline>
-          )}
-      </Seccion>
-      </SeccionesWrapper>
-      {isMobile && accionesMobile.barra && (
-        <StickyActionBar
-          label={accionesMobile.barra.label}
-          icon={accionesMobile.barra.icon}
-          onClick={accionesMobile.barra.onClick}
-          actions={accionesMobile.barra.actions}
-        />
-      )}
+                      {item.motivo && (
+                        <Text size="sm" mt={2}>
+                          {item.motivo}
+                        </Text>
+                      )}
+                    </Timeline.Item>
+                  );
+                })}
+              </Timeline>
+            ),
+          },
+        ]}
+      />
             </>
           )}
       </ScreenContainer>
+      {accionesMobile && (
+        <StickyActionBar
+          fixed
+          label={accionesMobile.primary.label}
+          icon={accionesMobile.primary.icon}
+          color={accionesMobile.primary.color}
+          onClick={accionesMobile.primary.onClick}
+          actions={accionesMobile.actions}
+        />
+      )}
     </PageContainer>
   );
 };

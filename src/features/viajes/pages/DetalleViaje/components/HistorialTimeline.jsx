@@ -1,6 +1,7 @@
-import { Accordion, Card, Stack, Text, Timeline, Title } from '@mantine/core';
+import { Accordion, Text, Timeline, Title } from '@mantine/core';
 import { IconCircleDot } from '@tabler/icons-react';
 
+import DetailSections from '@components/DetailSections';
 import { estadoBadge, estadoLabel } from '@domain/estados';
 import { formatFechaHora } from '@domain/format';
 import { useIsMobile } from '@hooks/useIsMobile';
@@ -56,12 +57,17 @@ const HistorialTimeline = ({ historial = [] }) => {
   }
 
   return (
-    <Card>
-      <Stack gap="md">
-        <Title order={4}>Historial de estados</Title>
-        {contenido}
-      </Stack>
-    </Card>
+    <DetailSections
+      sections={[
+        {
+          value: 'historial',
+          title: 'Historial de estados',
+          subtitle: 'Cambios de estado del viaje',
+          icon: <IconCircleDot size={24} />,
+          children: contenido,
+        },
+      ]}
+    />
   );
 };
 

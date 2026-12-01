@@ -3,13 +3,13 @@ import { useRef, useState } from "react";
 import { useForm } from "@mantine/form";
 import { DatePickerInput } from "@mantine/dates";
 import { useDebouncedCallback } from "@mantine/hooks";
-import { Card, Chip, MultiSelect, TextInput } from "@mantine/core";
+import { MultiSelect, TextInput } from "@mantine/core";
 
 import dayjs from "dayjs";
 import { IconSearch } from "@tabler/icons-react";
 
 import { estadoOptions } from "@domain/estados";
-import { FilterSheet, useFieldSize } from "@components";
+import { FiltersCard, QuickFilterChip, useFieldSize } from "@components";
 
 const ESTADO_OPTIONS = estadoOptions("viaje");
 
@@ -149,57 +149,53 @@ const ListaViajesFiltros = ({ disabled, onFiltersChange, resultsCount }) => {
   };
 
   return (
-    <Card component="search">
-      <FilterSheet
-        activeCount={activeCount}
-        resultsCount={resultsCount}
-        onClear={handleClear}
-        search={
-          <TextInput
-            {...form.getInputProps("search")}
-            flex={1}
-            size={fieldSize}
-            label="Buscar viaje"
-            placeholder="Patente del vehículo o nombre del chofer..."
-            rightSection={<IconSearch size={18} />}
-          />
-        }
-        quickFilters={QUICK_FILTERS.map((filter) => (
-          <Chip
-            disabled={disabled}
-            variant="light"
-            size={fieldSize}
-            key={filter.label}
-            checked={selectedQuickFilter === filter.label}
-            onChange={() => handleQuickFilterChange(filter.label)}
-          >
-            {filter.label}
-          </Chip>
-        ))}
-      >
-        <DatePickerInput
-          {...form.getInputProps("date")}
+    <FiltersCard
+      activeCount={activeCount}
+      resultsCount={resultsCount}
+      onClear={handleClear}
+      search={
+        <TextInput
+          {...form.getInputProps("search")}
           flex={1}
           size={fieldSize}
-          type="range"
-          clearable
-          label="Rango de fechas"
-          placeholder="Seleccioná un rango de fechas"
+          label="Buscar viaje"
+          placeholder="Patente del vehículo o nombre del chofer..."
+          rightSection={<IconSearch size={18} />}
         />
+      }
+      quickFilters={QUICK_FILTERS.map((filter) => (
+        <QuickFilterChip
+          disabled={disabled}
+          key={filter.label}
+          checked={selectedQuickFilter === filter.label}
+          onChange={() => handleQuickFilterChange(filter.label)}
+        >
+          {filter.label}
+        </QuickFilterChip>
+      ))}
+    >
+      <DatePickerInput
+        {...form.getInputProps("date")}
+        flex={1}
+        size={fieldSize}
+        type="range"
+        clearable
+        label="Rango de fechas"
+        placeholder="Seleccioná un rango de fechas"
+      />
 
-        <MultiSelect
-          {...form.getInputProps("estado")}
-          flex={1}
-          size={fieldSize}
-          label="Estados"
-          placeholder="Seleccioná..."
-          data={ESTADO_OPTIONS}
-          clearable
-          maxDropdownHeight={320}
-          styles={{ pillsList: { flexWrap: "nowrap", overflow: "hidden" } }}
-        />
-      </FilterSheet>
-    </Card>
+      <MultiSelect
+        {...form.getInputProps("estado")}
+        flex={1}
+        size={fieldSize}
+        label="Estados"
+        placeholder="Seleccioná..."
+        data={ESTADO_OPTIONS}
+        clearable
+        maxDropdownHeight={320}
+        styles={{ pillsList: { flexWrap: "nowrap", overflow: "hidden" } }}
+      />
+    </FiltersCard>
   );
 };
 

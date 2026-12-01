@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Box, Card, Flex, Pagination, Text } from '@mantine/core';
 import { useSet } from '@mantine/hooks';
 
 import PageContainer from '@components/PageContainer';
-import ResultsCounter from '@components/ResultsCounter';
+import ListContainer from '@components/ListContainer';
+import ListFooter from '@components/ListFooter';
 import SelectionBanner from '@components/SelectionBanner';
 
 import { envioApi } from '@api';
 import { useBulkDelete } from '@hooks/useBulkDelete';
-import { useIsMobile } from '@hooks/useIsMobile';
 import { useCsvExport } from '@hooks/useCsvExport';
 import { useExportSelectedCsv } from '@hooks/useExportSelectedCsv';
 import { listaEstados } from '@copy/common';
@@ -22,13 +21,9 @@ import { ENVIOS_CSV_COLUMNS } from './listaEnvios.csv';
 
 const ESTADOS_LISTA = listaEstados({ singular: 'envío', plural: 'envíos', genero: 'm' });
 
-// En mobile las tarjetas van sueltas (sin Card contenedora) para aprovechar el ancho.
-const ListaWrapper = ({ isMobile, children }) => (isMobile ? <Box>{children}</Box> : <Card>{children}</Card>);
-
 const ListaEnvios = () => {
   const { params, setPage, setFilters, clearFilters, refetch, enviosQuery, fetchExportRows, PAGE_LIMIT } =
     useGetEnvios();
-  const isMobile = useIsMobile();
   const { data = {}, isFetching: isLoading, isError } = enviosQuery;
 
   // Al limpiar filtros desde el estado "vacío con filtros" hace falta también
@@ -81,8 +76,6 @@ const ListaEnvios = () => {
     }
   };
 
-  const showPagination = data.total > PAGE_LIMIT;
-
   return (
     <PageContainer>
       <ListaEnviosHeader
@@ -109,7 +102,7 @@ const ListaEnvios = () => {
         onDelete={() => confirmBulkDelete((data.results ?? []).filter((item) => selectedIds.has(item.id)))}
       />
 
-      <ListaWrapper isMobile={isMobile}>
+      <ListContainer>
         <ListaEnviosLista
           items={data.results}
           selectedIds={selectedIds}
@@ -130,32 +123,16 @@ const ListaEnvios = () => {
             onClick: handleClearFilters,
           }}
         />
-      </ListaWrapper>
+      </ListContainer>
 
-      {isMobile ? (
-        <ResultsCounter
-          amount={data.total}
-          limit={PAGE_LIMIT}
-          currentPage={params.page}
-          isLoading={isLoading}
-          onPageChange={setPage}
-          totalPages={Math.ceil(data.total / PAGE_LIMIT) || 1}
-        />
-      ) : (
-        <Flex align="center">
-          <Pagination
-            value={params.page}
-            onChange={setPage}
-            total={Math.ceil(data.total / PAGE_LIMIT) || 1}
-            disabled={!showPagination}
-          />
-          <Text c="dimmed" ml="auto">
-            {data.total > 0
-              ? `Mostrando ${(params.page - 1) * PAGE_LIMIT + 1} - ${Math.min(params.page * PAGE_LIMIT, data.total)} de ${data.total} resultados`
-              : '0 resultados'}
-          </Text>
-        </Flex>
-      )}
+      <ListFooter
+        total={data.total}
+        page={params.page}
+        pageSize={PAGE_LIMIT}
+        onPageChange={setPage}
+        onRefresh={refetch}
+        isLoading={isLoading}
+      />
     </PageContainer>
   );
 };
