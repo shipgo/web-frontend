@@ -59,4 +59,34 @@ describe('ListaUsuarios en mobile', () => {
     expect(await screen.findByText('Localidad')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Limpiar' })).toBeInTheDocument();
   });
+
+  it('la tarjeta muestra la fecha de registro y todos los roles, y abre el detalle', async () => {
+    usuarioApi.get.mockResolvedValue({
+      content: [{ ...OTRO, authorities: ['ROLE_CHOFER', 'ROLE_CARGA'], fechaCreacion: '2026-01-04T10:00:00' }],
+      totalElements: 1,
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<ListaUsuarios />);
+
+    expect(await screen.findByText(/^Registrado el 04\/01\/2026 · /)).toBeInTheDocument();
+    expect(screen.getByText('Chofer')).toBeInTheDocument();
+    expect(screen.getByText('Operario de carga')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Seleccionar usuario otra' }));
+    expect(window.location.pathname).toBe('/');
+
+    await user.click(screen.getByText('Otra Persona'));
+    expect(window.location.pathname).toBe('/usuarios/2');
+  });
+
+  it('sin fecha no hay pie, y la propia tarjeta tiene el checkbox deshabilitado', async () => {
+    usuarioApi.get.mockResolvedValue({ content: [{ ...OTRO, id: 1 }], totalElements: 1 });
+    renderWithProviders(<ListaUsuarios />);
+
+    expect(
+      await screen.findByRole('checkbox', { name: 'No podés seleccionar tu propio usuario' }),
+    ).toBeDisabled();
+    expect(screen.queryByText(/Registrado el/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Actualizar' })).toBeInTheDocument();
+  });
 });

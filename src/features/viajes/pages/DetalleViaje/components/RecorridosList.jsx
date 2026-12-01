@@ -1,6 +1,7 @@
 import { Accordion, Badge, Card, Group, Stack, Table, Text, Title } from '@mantine/core';
-import { IconBuilding, IconMapPin } from '@tabler/icons-react';
+import { IconBuilding, IconMapPin, IconRoute } from '@tabler/icons-react';
 
+import DetailSections from '@components/DetailSections';
 import { estadoBadge } from '@domain/estados';
 import { formatDireccion, formatPeso } from '@domain/format';
 import { useIsMobile } from '@hooks/useIsMobile';
@@ -153,24 +154,44 @@ const RecorridosAcordeon = ({ recorridos }) => (
 const RecorridosList = ({ recorridos = [] }) => {
   const isMobile = useIsMobile();
   const ordenados = [...recorridos].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+  const totalEnvios = ordenados.reduce((total, r) => total + (r.detalleRecorridos?.length ?? 0), 0);
+
+  const vacio = (
+    <Text size="sm" c="dimmed">
+      Este viaje no tiene paradas cargadas.
+    </Text>
+  );
+
+  if (!isMobile) {
+    return (
+      <DetailSections
+        sections={[
+          {
+            value: 'paradas',
+            title: 'Paradas',
+            subtitle: `${ordenados.length} ${ordenados.length === 1 ? 'parada' : 'paradas'} · ${totalEnvios} ${totalEnvios === 1 ? 'envío' : 'envíos'}`,
+            icon: <IconRoute size={24} />,
+            children:
+              ordenados.length === 0 ? (
+                vacio
+              ) : (
+                <Stack gap="md">
+                  {ordenados.map((recorrido) => (
+                    <RecorridoCard key={recorrido.id ?? recorrido.orden} recorrido={recorrido} />
+                  ))}
+                </Stack>
+              ),
+          },
+        ]}
+      />
+    );
+  }
 
   return (
     <Card>
       <Stack gap="md">
         <Title order={4}>Paradas</Title>
-        {ordenados.length === 0 ? (
-          <Text size="sm" c="dimmed">
-            Este viaje no tiene paradas cargadas.
-          </Text>
-        ) : isMobile ? (
-          <RecorridosAcordeon recorridos={ordenados} />
-        ) : (
-          <Stack gap="md">
-            {ordenados.map((recorrido) => (
-              <RecorridoCard key={recorrido.id ?? recorrido.orden} recorrido={recorrido} />
-            ))}
-          </Stack>
-        )}
+        {ordenados.length === 0 ? vacio : <RecorridosAcordeon recorridos={ordenados} />}
       </Stack>
     </Card>
   );

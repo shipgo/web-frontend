@@ -1,9 +1,10 @@
 import { useEffect, useMemo } from 'react';
 import { Card, Stack, Text, ThemeIcon, Title, Tooltip } from '@mantine/core';
-import { IconMapPinOff, IconTruck } from '@tabler/icons-react';
+import { IconMap, IconMapPinOff, IconTruck } from '@tabler/icons-react';
 import { Layer, Marker, Source, useMap } from 'react-map-gl/mapbox';
 import { LngLatBounds } from 'mapbox-gl';
 
+import DetailSections from '@components/DetailSections';
 import Map from '@components/Map';
 import { useIsMobile } from '@hooks/useIsMobile';
 import { puntosDeHistorial } from '@utils/trackGps';
@@ -125,40 +126,68 @@ const ViajeMapa = ({ recorridos = [], estado, ubicacion, historial = [] }) => {
       }
     : undefined;
 
+  const mapa = (
+    <div style={{ height: isMobile ? 280 : 350 }} data-testid="viaje-mapa-track" data-track-puntos={trackPuntos.length}>
+      <Map initialViewState={initialViewState}>
+        <MapAutoFit puntos={puntos} />
+        {trackGeoJson && (
+          <Source type="geojson" data={trackGeoJson}>
+            <Layer {...TRACK_LINE_LAYER} />
+          </Source>
+        )}
+        {paradas.map((parada, index) => (
+          <StopMarker key={index} orden={parada.orden} coords={parada.coords} />
+        ))}
+        {truckCoords && (
+          <Marker longitude={truckCoords.lng} latitude={truckCoords.lat} anchor="bottom">
+            <Tooltip label="Última ubicación conocida" withArrow>
+              <ThemeIcon color="orange" size="lg" radius="xl">
+                <IconTruck size={18} />
+              </ThemeIcon>
+            </Tooltip>
+          </Marker>
+        )}
+      </Map>
+    </div>
+  );
+
+  const aviso = sinUbicaciones && (
+    <Text size="xs" c="dimmed" p={isMobile ? 'sm' : undefined}>
+      <IconMapPinOff size={12} style={{ verticalAlign: 'middle' }} /> Sin ubicaciones GPS disponibles por
+      el momento.
+    </Text>
+  );
+
+  if (!isMobile) {
+    return (
+      <DetailSections
+        sections={[
+          {
+            value: 'mapa',
+            title: 'Mapa del viaje',
+            subtitle: 'Paradas y recorrido GPS',
+            icon: <IconMap size={24} />,
+            children: (
+              <>
+                {mapa}
+                {aviso}
+              </>
+            ),
+          },
+        ]}
+      />
+    );
+  }
+
+  // Mobile: el mapa va a todo el ancho de la tarjeta.
   return (
     <Card p={0} style={{ overflow: 'hidden' }}>
       <Stack gap={0}>
         <Title order={4} p="md" pb="xs">
           Mapa del viaje
         </Title>
-        <div style={{ height: isMobile ? 280 : 350 }} data-testid="viaje-mapa-track" data-track-puntos={trackPuntos.length}>
-          <Map initialViewState={initialViewState}>
-            <MapAutoFit puntos={puntos} />
-            {trackGeoJson && (
-              <Source type="geojson" data={trackGeoJson}>
-                <Layer {...TRACK_LINE_LAYER} />
-              </Source>
-            )}
-            {paradas.map((parada, index) => (
-              <StopMarker key={index} orden={parada.orden} coords={parada.coords} />
-            ))}
-            {truckCoords && (
-              <Marker longitude={truckCoords.lng} latitude={truckCoords.lat} anchor="bottom">
-                <Tooltip label="Última ubicación conocida" withArrow>
-                  <ThemeIcon color="orange" size="lg" radius="xl">
-                    <IconTruck size={18} />
-                  </ThemeIcon>
-                </Tooltip>
-              </Marker>
-            )}
-          </Map>
-        </div>
-        {sinUbicaciones && (
-          <Text size="xs" c="dimmed" p="sm">
-            <IconMapPinOff size={12} style={{ verticalAlign: 'middle' }} /> Sin ubicaciones GPS disponibles por
-            el momento.
-          </Text>
-        )}
+        {mapa}
+        {aviso}
       </Stack>
     </Card>
   );

@@ -186,4 +186,50 @@ describe("ListaModelos", () => {
       );
     });
   });
+
+  it("muestra las pestañas debajo del encabezado", async () => {
+    mockGet.mockResolvedValue({ content: [], totalElements: 0, totalPages: 0 });
+
+    renderWithProviders(<ListaModelos />);
+
+    const titulo = await screen.findByRole("heading", { name: "Modelos" });
+    expect(
+      titulo.compareDocumentPosition(screen.getByRole("tablist")) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it("el menú de fila ofrece Editar y Eliminar", async () => {
+    const user = userEvent.setup();
+    mockGet.mockResolvedValue({
+      content: [{ id: 1, nombre: "Actros", anio: 2015, marca: { id: 1, nombre: "Mercedes-Benz" } }],
+      totalElements: 1,
+      totalPages: 1,
+    });
+
+    renderWithProviders(<ListaModelos />);
+
+    await user.click(await screen.findByRole("button", { name: "Acciones de Actros" }));
+
+    // `hidden`: en jsdom (sin layout) el posicionador del menú lo marca como oculto.
+    const item = (name) => screen.findByRole("menuitem", { name, hidden: true });
+    expect(await item("Editar")).toBeInTheDocument();
+    await user.click(await item("Eliminar"));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Actros");
+  });
+
+  it("Limpiar filtros vacía el campo y vuelve a pedir sin filtros", async () => {
+    const user = userEvent.setup();
+    mockGet.mockResolvedValue({ content: [], totalElements: 0, totalPages: 0 });
+
+    renderWithProviders(<ListaModelos />);
+
+    await user.type(screen.getByPlaceholderText("Ej: Sprinter"), "zzz");
+    await user.click(
+      await screen.findByRole("button", { name: "Limpiar filtros" }, { timeout: 2000 })
+    );
+
+    expect(screen.getByPlaceholderText("Ej: Sprinter")).toHaveValue("");
+    expect(await screen.findByText("Todavía no hay modelos")).toBeInTheDocument();
+  });
 });

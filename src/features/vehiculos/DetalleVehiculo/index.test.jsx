@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MantineProvider } from "@mantine/core";
-import { Notifications } from "@mantine/notifications";
+
+import { renderWithProviders } from "../../../test/renderWithProviders";
 
 const mockNavigate = vi.fn();
 
@@ -29,13 +29,7 @@ vi.mock("@api", () => ({
 
 import DetalleVehiculo from "./index";
 
-const renderDetalle = () =>
-  render(
-    <MantineProvider>
-      <DetalleVehiculo />
-      <Notifications />
-    </MantineProvider>,
-  );
+const renderDetalle = () => renderWithProviders(<DetalleVehiculo />);
 
 describe("DetalleVehiculo", () => {
   beforeEach(() => {
@@ -114,7 +108,104 @@ describe("DetalleVehiculo", () => {
     expect(screen.getByRole("link", { name: /volver a vehículos/i })).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(mockGetById).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("No se pudo cargar la información del vehículo")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+  });
+
+  it("muestra el estado de carga debajo del encabezado, sin acciones", () => {
+    mockGetById.mockReturnValue(new Promise(() => {}));
+
+    renderDetalle();
+
+    expect(screen.getByText("Cargando vehículo...")).toBeInTheDocument();
+    expect(screen.getByText("Detalle de vehículo")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
+  });
+
+  it('un error que no es 404 se muestra en pantalla y "Reintentar" vuelve a pedir el vehículo', async () => {
+    mockGetById.mockRejectedValueOnce(
+      Object.assign(new Error("Boom"), { response: { status: 500 } }),
+    );
+    mockGetById.mockResolvedValue({ id: 1, patente: "AB123CD" });
+
+    const user = userEvent.setup();
+    renderDetalle();
+
+    expect(await screen.findByText("No se pudo cargar el vehículo")).toBeInTheDocument();
+    expect(
+      screen.getByText("No pudimos cargar el vehículo. Probá de nuevo en unos minutos."),
+    ).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    expect(await screen.findByText("AB123CD")).toBeInTheDocument();
+    expect(mockGetById).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["disponible", "Disponible"],
+    ["asignado_a_viaje", "Asignado a viaje"],
+    ["en_viaje", "En viaje"],
+    ["en_service", "En service"],
+    ["fuera_de_servicio", "Fuera de servicio"],
+  ])("el badge del estado %s dice \"%s\"", async (estado, etiqueta) => {
+    mockGetById.mockResolvedValue({ id: 1, patente: "AB123CD", estado });
+
+    renderDetalle();
+
+    const resumen = await screen.findByTestId("detail-summary-card");
+    expect(within(resumen).getByText(etiqueta)).toBeInTheDocument();
+  });
+
+  it("el resumen y las secciones muestran los datos del vehículo", async () => {
+    mockGetById.mockResolvedValue({
+      id: 1,
+      patente: "AB123CD",
+      modelo: { nombre: "Hilux", marca: { nombre: "Toyota" } },
+      tipoVehiculo: { nombre: "Camioneta" },
+      anioCompra: 2020,
+      kilometraje: 120000,
+      sucursal: { nombre: "ShipGo Centro" },
+      combustible: { nombre: "Gasoil" },
+      consumoPromedio: 25,
+      tipoRueda: { nombre: "Campana" },
+      cantidadRuedas: 6,
+      pesoMaximo: 15000,
+    });
+
+    renderDetalle();
+
+    const resumen = await screen.findByTestId("detail-summary-card");
+    for (const texto of ["Toyota Hilux", "Camioneta", "2020", "120.000 km", "ShipGo Centro"]) {
+      expect(within(resumen).getByText(texto)).toBeInTheDocument();
+    }
+    for (const texto of [
+      "Combustible y consumo",
+      "Gasoil",
+      "25 L/100km",
+      "Rodado y carga máxima",
+      "Campana",
+      "6",
+      "15.000 kg",
+    ]) {
+      expect(screen.getByText(texto)).toBeInTheDocument();
+    }
+    expect(screen.queryByText("Información adicional")).not.toBeInTheDocument();
+  });
+
+  it('en el encabezado "Ver mantenimientos" va antes que "Editar"', async () => {
+    mockGetById.mockResolvedValue({ id: 1, patente: "AB123CD" });
+
+    const user = userEvent.setup();
+    renderDetalle();
+
+    const ver = await screen.findByRole("button", { name: "Ver mantenimientos" });
+    const editar = screen.getByRole("button", { name: "Editar" });
+    expect(ver.compareDocumentPosition(editar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await user.click(editar);
+    expect(mockNavigate).toHaveBeenCalledWith("~/vehiculos/1/editar");
   });
 
   it('no muestra "Ver mantenimientos" mientras no hay patente disponible', async () => {

@@ -24,6 +24,15 @@ import StickyActionBar from './StickyActionBar';
 import ResponsiveModal from './ResponsiveModal';
 import RowActionsMenu from './RowActionsMenu';
 import ResultsCounter from './ResultsCounter';
+import {
+  DetailSections,
+  DetailSummaryCard,
+  FiltersCard,
+  InfoItem,
+  ListContainer,
+  ListFooter,
+  QuickFilterChip,
+} from './index';
 
 beforeEach(() => {
   mobile.value = false;
@@ -355,5 +364,262 @@ describe('ResultsCounter mobile', () => {
     expect(onPageChange).toHaveBeenCalledWith(2);
     expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
     scrollTo.mockRestore();
+  });
+});
+
+describe('FilterSheet sin campos secundarios', () => {
+  it('mobile: no hay botón "Filtros"', () => {
+    mobile.value = true;
+    renderWithProviders(
+      <FilterSheet search={<input aria-label="buscar" />}>{false}</FilterSheet>,
+    );
+    expect(screen.getByLabelText('buscar')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Filtros/ })).not.toBeInTheDocument();
+    expect(screen.queryByTestId('quick-filters')).not.toBeInTheDocument();
+  });
+
+  it('mobile: una lista de chips vacía no dibuja la fila', () => {
+    mobile.value = true;
+    renderWithProviders(<FilterSheet search={<input />} quickFilters={[]} />);
+    expect(screen.queryByTestId('quick-filters')).not.toBeInTheDocument();
+  });
+});
+
+describe('FiltersCard', () => {
+  it.each([false, true])('agrupa los filtros en un `<search>` (mobile: %s)', (esMobile) => {
+    mobile.value = esMobile;
+    renderWithProviders(
+      <FiltersCard search={<input aria-label="buscar" />} activeCount={1}>
+        <input aria-label="marca" />
+      </FiltersCard>,
+    );
+    // jsdom todavía no le asigna el rol `search` al elemento `<search>`.
+    expect(screen.getByLabelText('buscar').closest('search')).toBeInTheDocument();
+    expect(Boolean(screen.queryByRole('button', { name: 'Filtros (1)' }))).toBe(esMobile);
+  });
+
+  it('`loading` muestra el velo sobre la tarjeta', () => {
+    renderWithProviders(<FiltersCard search={<input />} loading />);
+    expect(document.querySelector('.mantine-LoadingOverlay-root')).toBeInTheDocument();
+  });
+});
+
+describe('QuickFilterChip', () => {
+  it('avisa el cambio y en escritorio no fuerza el alto', async () => {
+    const onChange = vi.fn();
+    renderWithProviders(
+      <QuickFilterChip checked={false} onChange={onChange}>Choferes</QuickFilterChip>,
+    );
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Choferes' }));
+    expect(onChange).toHaveBeenCalledWith(true);
+    expect(screen.getByText('Choferes').closest('label').style.height).toBe('');
+  });
+
+  it('mobile: 44 px de alto', () => {
+    mobile.value = true;
+    renderWithProviders(<QuickFilterChip>Choferes</QuickFilterChip>);
+    expect(screen.getByText('Choferes').closest('label').style.height).toBe('44px');
+  });
+});
+
+describe('ListContainer', () => {
+  it.each([
+    [false, true],
+    [true, false],
+  ])('mobile %s → tarjeta %s', (esMobile, conTarjeta) => {
+    mobile.value = esMobile;
+    renderWithProviders(<ListContainer>filas</ListContainer>);
+    expect(screen.getByText('filas').classList.contains('mantine-Card-root')).toBe(conTarjeta);
+  });
+});
+
+describe('ListFooter', () => {
+  it('escritorio: paginado y "Mostrando"', async () => {
+    const onPageChange = vi.fn();
+    renderWithProviders(<ListFooter total={26} page={3} onPageChange={onPageChange} />);
+    expect(screen.getByText('Mostrando 21 - 26 de 26 resultados')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '1' }));
+    expect(onPageChange).toHaveBeenCalledWith(1);
+  });
+
+  it('escritorio: sin resultados el paginado queda deshabilitado', () => {
+    renderWithProviders(<ListFooter total={0} page={1} onPageChange={() => {}} />);
+    expect(screen.getByText('0 resultados')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1' })).toBeDisabled();
+  });
+
+  it('mobile: contador, paginado y "Actualizar"', async () => {
+    mobile.value = true;
+    const onRefresh = vi.fn();
+    renderWithProviders(
+      <ListFooter total={26} page={1} onPageChange={() => {}} onRefresh={onRefresh} />,
+    );
+    expect(screen.getByText('Mostrando 1–10 de 26')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '3' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
+    expect(onRefresh).toHaveBeenCalled();
+  });
+
+  it('mobile con una sola página: sin paginado', () => {
+    mobile.value = true;
+    renderWithProviders(<ListFooter total={4} page={1} onPageChange={() => {}} />);
+    expect(screen.queryByRole('button', { name: '1' })).not.toBeInTheDocument();
+    expect(screen.getByText('Mostrando 1–4 de 4')).toBeInTheDocument();
+  });
+});
+
+describe('ListCard: selección, título y badges', () => {
+  it('tocar el área del checkbox selecciona sin abrir la tarjeta', async () => {
+    const onToggle = vi.fn();
+    const onClick = vi.fn();
+    renderWithProviders(
+      <ListCard title="AAA" selected={false} onToggle={onToggle} onClick={onClick} selectLabel="sel" />,
+    );
+    await userEvent.click(screen.getByLabelText('sel').closest('label'));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByLabelText('sel'));
+    expect(onToggle).toHaveBeenCalledTimes(2);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('`selectDisabled`: checkbox visible, sin marcar y sin efecto', async () => {
+    const onToggle = vi.fn();
+    const onClick = vi.fn();
+    renderWithProviders(
+      <ListCard title="AAA" selected selectDisabled onToggle={onToggle} onClick={onClick} selectLabel="sel" />,
+    );
+    const checkbox = screen.getByLabelText('sel');
+    expect(checkbox).toBeDisabled();
+    expect(checkbox).not.toBeChecked();
+    await userEvent.click(checkbox.closest('label'));
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('el título admite un nodo y se pueden mostrar varios badges', () => {
+    renderWithProviders(
+      <ListCard
+        title={<div data-testid="titulo">Ana</div>}
+        badge={[{ label: 'Administrador', color: 'red' }, { label: 'Chofer', color: 'blue' }]}
+        badgeBelow
+      />,
+    );
+    expect(screen.getByTestId('titulo').parentElement.tagName).toBe('DIV');
+    expect(screen.getByText('Administrador')).toBeInTheDocument();
+    expect(screen.getByText('Chofer')).toBeInTheDocument();
+  });
+});
+
+describe('PageBreadcrumbsHeader: tituloMobile', () => {
+  const header = (
+    <PageBreadcrumbsHeader entidad="Mantenimientos" accion="Detalle de mantenimiento" tituloMobile="Mantenimiento" />
+  );
+
+  it('mobile usa el título corto', () => {
+    mobile.value = true;
+    renderWithProviders(header);
+    expect(screen.getByRole('heading', { name: 'Mantenimiento' })).toBeInTheDocument();
+    expect(screen.queryByText('Detalle de mantenimiento')).not.toBeInTheDocument();
+  });
+
+  it('escritorio mantiene `accion`', () => {
+    renderWithProviders(header);
+    expect(screen.getByRole('heading', { name: 'Detalle de mantenimiento' })).toBeInTheDocument();
+  });
+});
+
+describe('PageHeader: bajada en mobile', () => {
+  it('hasta dos líneas', () => {
+    mobile.value = true;
+    renderWithProviders(<PageHeader title="Usuarios" subtitle="Administrá los usuarios" />);
+    const bajada = screen.getByText('Administrá los usuarios');
+    expect(bajada).toHaveAttribute('data-line-clamp', 'true');
+    expect(bajada.getAttribute('style')).toContain('--text-line-clamp: 2');
+  });
+});
+
+describe('InfoItem', () => {
+  it.each([undefined, null, ''])('sin valor (%s) muestra una raya', (value) => {
+    renderWithProviders(<InfoItem label="Teléfono" value={value} />);
+    expect(screen.getByText('—')).toBeInTheDocument();
+  });
+
+  it('el cero se muestra', () => {
+    renderWithProviders(<InfoItem label="Ruedas" value={0} />);
+    expect(screen.getByText('0')).toBeInTheDocument();
+  });
+});
+
+describe('DetailSummaryCard', () => {
+  it('título como h3, badge, línea gris y datos', () => {
+    renderWithProviders(
+      <DetailSummaryCard
+        title="AA111AA"
+        badge={{ label: 'Disponible', color: 'green' }}
+        subtitle="Mercedes-Benz Actros"
+        items={[{ label: 'Año de compra', value: 2020 }, false]}
+      />,
+    );
+    expect(screen.getByRole('heading', { level: 3, name: 'AA111AA' })).toBeInTheDocument();
+    expect(screen.getByText('Disponible')).toBeInTheDocument();
+    expect(screen.getByText('Mercedes-Benz Actros')).toBeInTheDocument();
+    expect(screen.getByText('2020')).toBeInTheDocument();
+  });
+
+  it('con avatar muestra las iniciales y los roles', () => {
+    renderWithProviders(
+      <DetailSummaryCard
+        title="Sofia"
+        avatar={{ initials: 'SS' }}
+        badge={[{ label: 'Superusuario', color: 'grape' }]}
+        subtitle="@super"
+      />,
+    );
+    expect(screen.getByText('SS')).toBeInTheDocument();
+    expect(screen.getByText('Superusuario')).toBeInTheDocument();
+    expect(screen.getByText('@super')).toBeInTheDocument();
+  });
+
+  it('mobile: el dato `wide` ocupa la fila entera', () => {
+    mobile.value = true;
+    renderWithProviders(
+      <DetailSummaryCard title="x" items={[{ label: 'Email', value: 'a@b.com', wide: true }]} />,
+    );
+    const celda = screen.getByText('a@b.com').parentElement.parentElement;
+    expect(celda.style.gridColumn).toBe('1 / -1');
+  });
+});
+
+describe('DetailSections', () => {
+  const sections = [
+    { value: 'a', title: 'Vehículo', subtitle: 'Unidad', items: [{ label: 'Patente', value: 'AA111AA' }] },
+    false,
+    { value: 'b', title: 'Descripción', children: <p>texto libre</p> },
+  ];
+
+  it('escritorio: una tarjeta por sección, todas visibles', () => {
+    renderWithProviders(<DetailSections sections={sections} />);
+    expect(screen.getByText('Unidad')).toBeInTheDocument();
+    expect(screen.getByText('AA111AA')).toBeInTheDocument();
+    expect(screen.getByText('texto libre')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('mobile: un acordeón con la primera sección abierta', async () => {
+    mobile.value = true;
+    renderWithProviders(<DetailSections sections={sections} />);
+    const primera = screen.getByRole('button', { name: 'Vehículo' });
+    const segunda = screen.getByRole('button', { name: 'Descripción' });
+    expect(primera).toHaveAttribute('aria-expanded', 'true');
+    expect(segunda).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(segunda);
+    expect(segunda).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('mobile: `defaultValue` elige las secciones abiertas', () => {
+    mobile.value = true;
+    renderWithProviders(<DetailSections sections={sections} defaultValue={['b']} />);
+    expect(screen.getByRole('button', { name: 'Vehículo' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Descripción' })).toHaveAttribute('aria-expanded', 'true');
   });
 });

@@ -2,6 +2,8 @@ import { Fragment } from 'react';
 import { ActionIcon, Button, Menu } from '@mantine/core';
 import { IconDotsVertical } from '@tabler/icons-react';
 
+import { colorTextoAccion } from './colorTextoAccion';
+
 /**
  * Menú de tres puntos para acciones secundarias/destructivas.
  *
@@ -46,6 +48,7 @@ const ActionMenu = ({ actions = [], primary, ariaLabel = 'Más acciones', positi
               <Menu.Item
                 mih={44}
                 color={a.color}
+                c={a.disabled ? undefined : colorTextoAccion(a.color)}
                 leftSection={a.icon}
                 disabled={a.disabled}
                 onClick={a.onClick}

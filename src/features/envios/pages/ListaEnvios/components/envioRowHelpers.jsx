@@ -44,30 +44,17 @@ const getLocalizarAction = (envio, onLocalizar) => {
   };
 };
 
-export const getActionsForRow = (envio, { onEditar, onVerDetalles, onEliminar, onLocalizar, onImprimirEtiqueta }) => {
-
-  return [
-    {
-      name: 'Detalles',
-      items: [
-        getLocalizarAction(envio, onLocalizar),
-        { icon: <IconFileDescription size={18} />, label: 'Ver detalles', onClick: onVerDetalles },
-        {
-          icon: <IconPrinter size={18} />,
-          label: 'Imprimir etiqueta',
-          disabled: !envio.codigoSeguimiento,
-          tooltip: envio.codigoSeguimiento ? undefined : 'Este envío no tiene código de seguimiento.',
-          onClick: onImprimirEtiqueta,
-        },
-      ],
-    },
-    {
-      name: 'Opciones',
-      items: [
-        { icon: <IconEdit size={18} />, label: 'Editar', color: 'blue', disabled: !esEnvioEditable(envio), onClick: onEditar },
-        { icon: <IconTrash size={18} />, label: 'Eliminar', color: 'red', onClick: onEliminar },
-      ],
-    },
-  ];
-};
-
+/** Menú de fila: lista plana; color sólo en lo destructivo, que va último tras el divisor. */
+export const getActionsForRow = (envio, { onEditar, onVerDetalles, onEliminar, onLocalizar, onImprimirEtiqueta }) => [
+  { icon: <IconFileDescription size={18} />, label: 'Ver detalles', onClick: onVerDetalles },
+  { icon: <IconEdit size={18} />, label: 'Editar', disabled: !esEnvioEditable(envio), onClick: onEditar },
+  getLocalizarAction(envio, onLocalizar),
+  {
+    icon: <IconPrinter size={18} />,
+    label: 'Imprimir etiqueta',
+    disabled: !envio.codigoSeguimiento,
+    tooltip: envio.codigoSeguimiento ? undefined : 'Este envío no tiene código de seguimiento.',
+    onClick: onImprimirEtiqueta,
+  },
+  { icon: <IconTrash size={18} />, label: 'Eliminar', color: 'red', dividerBefore: true, onClick: onEliminar },
+];

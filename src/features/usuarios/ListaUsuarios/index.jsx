@@ -1,14 +1,13 @@
-import { Fragment, useEffect } from 'react';
-import { Card, Flex, Pagination, Text } from '@mantine/core';
+import { useEffect, useState } from 'react';
 import { useSet } from '@mantine/hooks';
 
 import PageContainer from '@components/PageContainer';
-import ResultsCounter from '@components/ResultsCounter';
+import ListContainer from '@components/ListContainer';
+import ListFooter from '@components/ListFooter';
 import SelectionBanner from '@components/SelectionBanner';
 
 import { usuarioApi } from '@api';
 import { useAuthStore } from '@stores/auth.store';
-import { useIsMobile } from '@hooks/useIsMobile';
 import { useBulkDelete } from '@hooks/useBulkDelete';
 import { useCsvExport } from '@hooks/useCsvExport';
 import { useExportSelectedCsv } from '@hooks/useExportSelectedCsv';
@@ -27,10 +26,18 @@ import { USUARIOS_CSV_COLUMNS } from './listaUsuarios.csv';
 const ESTADOS_LISTA = listaEstados({ singular: 'usuario', plural: 'usuarios', genero: 'm' });
 
 const ListaUsuarios = () => {
-  const { params, setPage, setFilters, refetch, usuariosQuery, fetchExportRows, PAGE_LIMIT } =
+  const { params, setPage, setFilters, clearFilters, refetch, usuariosQuery, fetchExportRows, PAGE_LIMIT } =
     useGetUsuarios();
   const { data = {}, isFetching: isLoading, isError } = usuariosQuery;
   const currentUser = useAuthStore((state) => state.user);
+
+  // Idem `ListaEnvios`: remontar los filtros al limpiar para que el form interno
+  // vuelva a sus valores iniciales.
+  const [filtrosKey, setFiltrosKey] = useState(0);
+  const handleClearFilters = () => {
+    clearFilters();
+    setFiltrosKey((k) => k + 1);
+  };
 
   // SHG-FE-094 / SHG-FE-095: nunca permitir que el usuario logueado se
   // auto-elimine (hard delete sin guarda de backend contra auto-borrado) —
@@ -85,10 +92,6 @@ const ListaUsuarios = () => {
     }
   };
 
-  const showPagination = data.total > PAGE_LIMIT;
-  const isMobile = useIsMobile();
-  const Wrapper = isMobile ? Fragment : Card;
-
   return (
     <PageContainer>
       <ListaUsuariosHeader
@@ -97,7 +100,13 @@ const ListaUsuarios = () => {
         exportDisabled={isLoading || isError}
       />
 
-      <ListaUsuariosFiltros onFiltersChange={setFilters} disabled={isLoading} />
+      <ListaUsuariosFiltros
+        key={filtrosKey}
+        onFiltersChange={setFilters}
+        disabled={isLoading}
+        resultsCount={data.total}
+        onClear={handleClearFilters}
+      />
 
       <SelectionBanner
         count={selectedIds.size}
@@ -112,7 +121,7 @@ const ListaUsuarios = () => {
         }
       />
 
-      <Wrapper>
+      <ListContainer>
         <ListaUsuariosCards
           items={data.results}
           selectedIds={selectedIds}
@@ -129,6 +138,7 @@ const ListaUsuarios = () => {
             show: data.total === 0 && Object.keys(params.filters).length > 0,
             title: ESTADOS_LISTA.sinResultadosTitulo,
             description: ESTADOS_LISTA.sinResultadosDescripcion,
+            onClick: handleClearFilters,
           }}
         >
           <ListaUsuariosTabla
@@ -139,32 +149,16 @@ const ListaUsuarios = () => {
             onRefresh={refetch}
           />
         </ListaUsuariosCards>
-      </Wrapper>
+      </ListContainer>
 
-      {isMobile ? (
-        <ResultsCounter
-          amount={data.total}
-          isLoading={isLoading}
-          limit={PAGE_LIMIT}
-          currentPage={params.page}
-          onPageChange={setPage}
-          totalPages={Math.ceil(data.total / PAGE_LIMIT) || 1}
-        />
-      ) : (
-        <Flex align="center">
-          <Pagination
-            value={params.page}
-            onChange={setPage}
-            total={Math.ceil(data.total / PAGE_LIMIT) || 1}
-            disabled={!showPagination}
-          />
-          <Text c="dimmed" ml="auto">
-            {data.total > 0
-              ? `Mostrando ${(params.page - 1) * PAGE_LIMIT + 1} - ${Math.min(params.page * PAGE_LIMIT, data.total)} de ${data.total} resultados`
-              : '0 resultados'}
-          </Text>
-        </Flex>
-      )}
+      <ListFooter
+        total={data.total}
+        page={params.page}
+        pageSize={PAGE_LIMIT}
+        onPageChange={setPage}
+        onRefresh={refetch}
+        isLoading={isLoading}
+      />
     </PageContainer>
   );
 };

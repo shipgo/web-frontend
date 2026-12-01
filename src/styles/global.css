@@ -14,4 +14,20 @@ body {
     scroll-padding-top: 88px;
     scroll-padding-bottom: 140px;
   }
+
+  /* Objetivo táctil: los campos `size="md"` miden 44 px (Mantine: 42 px). */
+  .mantine-Input-wrapper {
+    --input-height-md: calc(2.75rem * var(--mantine-scale));
+  }
+}
+
+/* Accordion `separated` (ver `THEME`): cada ítem, abierto o cerrado, es una tarjeta. */
+[data-mantine-color-scheme='light'] .shg-accordion-item {
+  background-color: var(--mantine-color-white);
+  border-color: var(--mantine-color-gray-3);
+}
+
+[data-mantine-color-scheme='dark'] .shg-accordion-item {
+  background-color: var(--mantine-color-dark-6);
+  border-color: var(--mantine-color-dark-4);
 }

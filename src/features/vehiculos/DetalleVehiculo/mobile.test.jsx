@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { MantineProvider } from "@mantine/core";
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import { renderWithProviders } from "../../../test/renderWithProviders";
 
 vi.mock("@hooks/useIsMobile", () => ({ useIsMobile: () => true, MOBILE_QUERY: "" }));
 
@@ -23,15 +25,33 @@ describe("DetalleVehiculo en mobile", () => {
 
   it("Editar va en la barra fija y las secciones son un acordeón", async () => {
     mockGetById.mockResolvedValue({ id: 1, patente: "AB123CD" });
-    render(
-      <MantineProvider>
-        <DetalleVehiculo />
-      </MantineProvider>,
-    );
+    renderWithProviders(<DetalleVehiculo />);
 
     const bar = await screen.findByTestId("sticky-action-bar");
     expect(bar).toHaveTextContent("Editar");
     expect(screen.getByRole("button", { name: /Especificaciones técnicas/ })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: /Ruedas y capacidad/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it('"Ver mantenimientos" va en el menú de la barra', async () => {
+    mockGetById.mockResolvedValue({ id: 1, patente: "AB123CD" });
+    const user = userEvent.setup();
+    renderWithProviders(<DetalleVehiculo />);
+
+    await screen.findByTestId("sticky-action-bar");
+    expect(screen.queryByRole("button", { name: "Ver mantenimientos" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Más acciones" }));
+    await user.click(await screen.findByText("Ver mantenimientos"));
+
+    expect(mockNavigate).toHaveBeenCalledWith("~/mantenimientos?patente=AB123CD");
+  });
+
+  it("con error no hay barra de acciones", async () => {
+    mockGetById.mockRejectedValue(new Error("Boom"));
+    renderWithProviders(<DetalleVehiculo />);
+
+    expect(await screen.findByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+    expect(screen.queryByTestId("sticky-action-bar")).not.toBeInTheDocument();
   });
 });

@@ -2,11 +2,10 @@ import { useState, useRef } from 'react';
 
 import { useForm } from '@mantine/form';
 import { useDebouncedCallback } from '@mantine/hooks';
-import { Card, Chip, Select, TextInput } from '@mantine/core';
+import { Select, TextInput } from '@mantine/core';
 import { IconSearch } from '@tabler/icons-react';
 
-import { FilterSheet, useFieldSize } from '@components';
-import { useIsMobile } from '@hooks/useIsMobile';
+import { FiltersCard, QuickFilterChip, useFieldSize } from '@components';
 import {
   rolOptions,
   ROLE_ADMIN,
@@ -31,7 +30,7 @@ const formatValues = (values) =>
       .map(([key, value]) => [key, { label: key, values: value }])
   );
 
-const ListaUsuariosFiltros = ({ disabled, onFiltersChange }) => {
+const ListaUsuariosFiltros = ({ disabled, onFiltersChange, resultsCount, onClear }) => {
   const [selectedQuickFilter, setSelectedQuickFilter] = useState(null);
   const lastValuesRef = useRef(DEFAULT_VALUES);
   const isQuickFilterChange = useRef(false);
@@ -67,7 +66,6 @@ const ListaUsuariosFiltros = ({ disabled, onFiltersChange }) => {
   });
 
   const size = useFieldSize();
-  const isMobile = useIsMobile();
   const activeCount = Object.values(form.values).filter(Boolean).length;
 
   const handleQuickFilter = (label) => {
@@ -78,13 +76,11 @@ const ListaUsuariosFiltros = ({ disabled, onFiltersChange }) => {
     form.setValues(next ? QUICK_FILTERS.find((f) => f.label === label).getFilters() : DEFAULT_VALUES);
   };
 
-  const content = (
-    <FilterSheet
+  return (
+    <FiltersCard
       activeCount={activeCount}
-      onClear={() => {
-        setSelectedQuickFilter(null);
-        form.setValues(DEFAULT_VALUES);
-      }}
+      resultsCount={resultsCount}
+      onClear={onClear}
       search={
         <TextInput
           {...form.getInputProps('nombre')}
@@ -92,18 +88,18 @@ const ListaUsuariosFiltros = ({ disabled, onFiltersChange }) => {
           flex={1}
           label="Nombre"
           placeholder="Ej: Juan"
+          rightSection={<IconSearch size={18} />}
         />
       }
       quickFilters={QUICK_FILTERS.map(({ label }) => (
-        <Chip
+        <QuickFilterChip
           key={label}
           disabled={disabled}
-          variant="light"
           checked={selectedQuickFilter === label}
           onChange={() => handleQuickFilter(label)}
         >
           {label}
-        </Chip>
+        </QuickFilterChip>
       ))}
     >
       <TextInput
@@ -112,7 +108,6 @@ const ListaUsuariosFiltros = ({ disabled, onFiltersChange }) => {
         flex={1}
         label="Email"
         placeholder="Ej: juan@example.com"
-        rightSection={<IconSearch size={18} />}
       />
 
       <TextInput
@@ -127,7 +122,8 @@ const ListaUsuariosFiltros = ({ disabled, onFiltersChange }) => {
         {...form.getInputProps('authority')}
         size={size}
         flex={1}
-        clearable
+        // Sin valor no se muestra la X.
+        clearable={Boolean(form.values.authority)}
         label="Rol"
         placeholder="Seleccioná un rol"
         data={ROLES}
@@ -140,10 +136,8 @@ const ListaUsuariosFiltros = ({ disabled, onFiltersChange }) => {
         label="Localidad"
         placeholder="Ej: Rosario"
       />
-    </FilterSheet>
+    </FiltersCard>
   );
-
-  return isMobile ? <div role="search">{content}</div> : <Card component="search">{content}</Card>;
 };
 
 export default ListaUsuariosFiltros;

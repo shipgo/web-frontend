@@ -5,12 +5,13 @@ import { API_URLS } from '@constants/apiUrls';
 import { rolBadge } from '@domain/roles';
 import { nombreCompleto } from '@domain/usuario';
 import { useUsuarioRowActions } from '../hooks/useUsuarioRowActions';
+import { etiquetaSeleccion, fechaRegistro } from '../usuarioRowHelpers';
 
 /**
  * Lista responsive de usuarios: tarjetas en mobile, la tabla (children) en escritorio.
  */
 const ListaUsuariosCards = ({ items = [], selectedIds, onToggle, onRefresh, children, ...screenProps }) => {
-  const { getActions, isSelf, isManageable } = useUsuarioRowActions(onRefresh);
+  const { getActions, verDetalle, isSelf, isManageable } = useUsuarioRowActions(onRefresh);
 
   return (
     <ResponsiveList
@@ -25,8 +26,9 @@ const ListaUsuariosCards = ({ items = [], selectedIds, onToggle, onRefresh, chil
       )}
       renderCard={(usuario, { selected, onToggle: toggle, actions }) => {
         const fullName = nombreCompleto(usuario, 'Sin nombre');
-        const rol = rolBadge(usuario.authorities?.[0]);
-        const selectable = !isSelf(usuario) && isManageable(usuario);
+        const self = isSelf(usuario);
+        const manageable = isManageable(usuario);
+        const registro = fechaRegistro(usuario);
         return (
           <ListCard
             title={
@@ -44,16 +46,19 @@ const ListaUsuariosCards = ({ items = [], selectedIds, onToggle, onRefresh, chil
                 </Stack>
               </Group>
             }
-            badge={usuario.authorities?.[0] ? rol : undefined}
+            badge={(usuario.authorities ?? []).map(rolBadge)}
             badgeBelow
             lines={[
               { label: 'Email', value: usuario.email || 'Sin email' },
               { label: 'Sucursal', value: usuario.sucursal?.nombre || 'Sin sucursal' },
             ]}
-            selected={selectable ? selected : undefined}
+            footer={registro && `Registrado el ${registro.fecha} · ${registro.relativa}`}
+            selected={selected}
+            selectDisabled={self || !manageable}
             onToggle={toggle}
-            selectLabel={`Seleccionar usuario ${usuario.username}`}
+            selectLabel={etiquetaSeleccion(usuario, { self, manageable })}
             actions={actions}
+            onClick={() => verDetalle(usuario)}
           />
         );
       }}

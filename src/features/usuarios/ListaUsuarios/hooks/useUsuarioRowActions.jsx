@@ -23,15 +23,17 @@ export const useUsuarioRowActions = (onRefresh) => {
   // SHG-FE-121: un ADMIN no edita ni borra a otros ADMIN/SUPERUSER (404 del backend).
   const isManageable = (usuario) => canManageUsuario(currentUser, usuario);
 
+  const verDetalle = (usuario) => navigate(`~/usuarios/${usuario.id}`);
+
   const getActions = (usuario) => {
     const self = isSelf(usuario);
     const manageable = isManageable(usuario);
 
     const actions = [
-      { icon: <IconEye size={18} />, label: 'Ver detalles', onClick: () => navigate(`~/usuarios/${usuario.id}`) },
+      { icon: <IconEye size={18} />, label: 'Ver detalles', onClick: () => verDetalle(usuario) },
     ];
     if (manageable) {
-      actions.push({ icon: <IconEdit size={18} />, label: 'Editar', color: 'blue', onClick: () => navigate(`~/usuarios/${usuario.id}/editar`) });
+      actions.push({ icon: <IconEdit size={18} />, label: 'Editar', onClick: () => navigate(`~/usuarios/${usuario.id}/editar`) });
       actions.push({ icon: <IconKey size={18} />, label: 'Restablecer contraseña', color: 'orange', onClick: () => confirmReset(usuario) });
     }
     if (!self && manageable) {
@@ -46,5 +48,5 @@ export const useUsuarioRowActions = (onRefresh) => {
     return actions;
   };
 
-  return { getActions, isSelf, isManageable, currentUser };
+  return { getActions, verDetalle, isSelf, isManageable, currentUser };
 };

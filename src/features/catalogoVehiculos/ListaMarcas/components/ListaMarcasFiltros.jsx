@@ -1,10 +1,9 @@
-import { useRef } from "react";
-
 import { useForm } from "@mantine/form";
 import { useDebouncedCallback } from "@mantine/hooks";
-import { Card, Flex, TextInput } from "@mantine/core";
+import { TextInput } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 
+import FiltersCard from "@components/FiltersCard";
 import { useFieldSize } from "@components/useFieldSize";
 
 const DEFAULT_VALUES = { nombre: "" };
@@ -18,7 +17,6 @@ const formatValues = (values) =>
 
 const ListaMarcasFiltros = ({ onFiltersChange }) => {
   const size = useFieldSize();
-  const lastValuesRef = useRef(DEFAULT_VALUES);
 
   const debounceChange = useDebouncedCallback((values) => {
     onFiltersChange(formatValues(values));
@@ -27,15 +25,12 @@ const ListaMarcasFiltros = ({ onFiltersChange }) => {
   const form = useForm({
     mode: "controlled",
     initialValues: DEFAULT_VALUES,
-    onValuesChange: (values) => {
-      lastValuesRef.current = values;
-      debounceChange(values);
-    },
+    onValuesChange: debounceChange,
   });
 
   return (
-    <Card component="search">
-      <Flex gap="md">
+    <FiltersCard
+      search={
         <TextInput
           {...form.getInputProps("nombre")}
           flex={1}
@@ -44,8 +39,8 @@ const ListaMarcasFiltros = ({ onFiltersChange }) => {
           placeholder="Ej: Mercedes-Benz"
           rightSection={<IconSearch size={18} />}
         />
-      </Flex>
-    </Card>
+      }
+    />
   );
 };
 

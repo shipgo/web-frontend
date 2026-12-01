@@ -1,4 +1,3 @@
-import { Card } from '@mantine/core';
 import { useLocation, useParams } from 'wouter';
 
 import PageContainer from '@components/PageContainer';
@@ -9,7 +8,8 @@ import PageBreadcrumbsHeader from '@components/PageBreadcrumbsHeader';
 import ScreenContainer from '@components/ScreenContainer';
 import { isNotFoundError } from '@utils/httpErrors';
 
-import DetalleViajeHeader from './components/DetalleViajeHeader';
+import DetalleViajeBotones from './components/DetalleViajeBotones';
+import DetalleViajeResumen from './components/DetalleViajeResumen';
 import { buildAccionesMobile } from './accionesMobile';
 import HistorialTimeline from './components/HistorialTimeline';
 import RecorridosList from './components/RecorridosList';
@@ -41,41 +41,40 @@ const DetalleViaje = () => {
 
   return (
     <PageContainer pb={accionesMobile ? STICKY_ACTION_BAR_HEIGHT + 16 : undefined}>
-      <PageBreadcrumbsHeader entidad="Viajes" accion="Detalle de viaje" />
+      <PageBreadcrumbsHeader entidad="Viajes" accion="Detalle de viaje">
+        {!isMobile && viaje && !isLoading && !isError && (
+          <DetalleViajeBotones
+            estado={viaje.estado}
+            onEditar={() => navigate(`~/viajes/${id}/editar`)}
+            onFinalizar={confirmFinalizar}
+            onReanudar={confirmReanudar}
+            onCancelar={confirmCancelar}
+          />
+        )}
+      </PageBreadcrumbsHeader>
 
-      <Card>
-        <ScreenContainer
-          onLoading={{ show: isLoading, description: 'Cargando viaje...' }}
-          onNotFound={{
-            show: notFound,
-            recurso: 'Viaje',
-            listaHref: '~/viajes',
-            listaLabel: 'Volver a viajes',
-          }}
-          onError={{
-            show: isError && !notFound,
-            title: 'No se pudo cargar el viaje',
-            description: 'No pudimos cargar el viaje. Probá de nuevo en unos minutos.',
-            onClick: refetch,
-          }}
-          onEmptyData={{
-            show: !isLoading && !isError && !viaje,
-            title: 'Viaje no encontrado',
-            description: 'No encontramos información para este viaje.',
-          }}
-        >
-          {viaje && (
-            <DetalleViajeHeader
-              viaje={viaje}
-              id={id}
-              onEditar={() => navigate(`~/viajes/${id}/editar`)}
-              onFinalizar={confirmFinalizar}
-              onReanudar={confirmReanudar}
-              onCancelar={confirmCancelar}
-            />
-          )}
-        </ScreenContainer>
-      </Card>
+      <ScreenContainer
+        onLoading={{ show: isLoading, description: 'Cargando viaje...' }}
+        onNotFound={{
+          show: notFound,
+          recurso: 'Viaje',
+          listaHref: '~/viajes',
+          listaLabel: 'Volver a viajes',
+        }}
+        onError={{
+          show: isError && !notFound,
+          title: 'No se pudo cargar el viaje',
+          description: 'No pudimos cargar el viaje. Probá de nuevo en unos minutos.',
+          onClick: refetch,
+        }}
+        onEmptyData={{
+          show: !isLoading && !isError && !viaje,
+          title: 'Viaje no encontrado',
+          description: 'No encontramos información para este viaje.',
+        }}
+      >
+        {viaje && <DetalleViajeResumen viaje={viaje} id={id} />}
+      </ScreenContainer>
 
       {viaje && (
         <>
@@ -96,6 +95,8 @@ const DetalleViaje = () => {
           label={accionesMobile.primary.label}
           icon={accionesMobile.primary.icon}
           color={accionesMobile.primary.color}
+          variant={accionesMobile.primary.variant}
+          c={accionesMobile.primary.c}
           onClick={accionesMobile.primary.onClick}
           actions={accionesMobile.actions}
         />

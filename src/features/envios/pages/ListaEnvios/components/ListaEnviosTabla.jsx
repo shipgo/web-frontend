@@ -1,7 +1,7 @@
 import { useLocation } from 'wouter';
 import { Avatar, Badge, Checkbox, Group, Stack, Table, Text } from '@mantine/core';
 import { timeFromNow, toLocalDate } from '@utils/dates';
-import { RowActionsMenu } from '@components';
+import { EnlaceFila, FilaClickable, RowActionsMenu } from '@components';
 import { estadoBadge } from '@domain/estados';
 
 import { useDeleteEnvio } from '../hooks/useDeleteEnvio';
@@ -32,7 +32,7 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
           <Table.Th>Destino</Table.Th>
           <Table.Th>Fecha de creación</Table.Th>
           <Table.Th>Estado</Table.Th>
-          <Table.Th>Acciones</Table.Th>
+          <Table.Th w={100}>Acciones</Table.Th>
         </Table.Tr>
       </Table.Thead>
 
@@ -46,9 +46,16 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
           const fechaAlta = getFechaAlta(envio);
           const estadoInfo = estadoBadge('envio', estado);
 
+          const href = `~/envios/${id}`;
+          const verDetalle = () => navigate(href);
+
           return (
-            <Table.Tr key={id} bg={selectedIds.has(id) ? 'var(--mantine-color-blue-light)' : undefined}>
-              <Table.Td>
+            <FilaClickable
+              key={id}
+              href={href}
+              bg={selectedIds.has(id) ? 'var(--mantine-color-blue-light)' : undefined}
+            >
+              <Table.Td data-sin-navegacion>
                 <Checkbox
                   aria-label={`Seleccionar envío ${codigoSeguimiento}`}
                   checked={selectedIds.has(id)}
@@ -57,7 +64,11 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
               </Table.Td>
 
               <Table.Td>
-                <Text size="sm" ff="monospace">{codigoSeguimiento}</Text>
+                <Text size="sm" fw={600} ff="monospace">
+                  <EnlaceFila href={href} label={`Ver detalle del envío ${codigoSeguimiento || id}`}>
+                    {codigoSeguimiento || id}
+                  </EnlaceFila>
+                </Text>
               </Table.Td>
 
               <Table.Td>
@@ -97,10 +108,10 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
                 </Badge>
               </Table.Td>
 
-              <Table.Td>
+              <Table.Td data-sin-navegacion>
                 <RowActionsMenu
                   actions={getActionsForRow(envio, {
-                    onVerDetalles: () => navigate(`~/envios/${id}`),
+                    onVerDetalles: verDetalle,
                     onImprimirEtiqueta: () => navigate(`~/envios/${id}/etiqueta`),
                     onEditar: () => navigate(`~/envios/editar/${id}`),
                     onEliminar: () => confirmDelete(envio),
@@ -115,7 +126,7 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
                   ariaLabel={`Acciones de ${codigoSeguimiento}`}
                 />
               </Table.Td>
-            </Table.Tr>
+            </FilaClickable>
           );
         })}
       </Table.Tbody>

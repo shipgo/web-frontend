@@ -178,6 +178,27 @@ describe("ListaVehiculosFiltros", () => {
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
+  it("los selectores vacíos no muestran la X de limpiar", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ListaVehiculosFiltros onFiltersChange={vi.fn()} />);
+    await screen.findByRole("checkbox", { name: "Camiones" });
+    const botonLimpiar = () => document.querySelector('[data-combined-clear-section="true"] button');
+
+    expect(botonLimpiar()).toBeNull();
+
+    // Control: con un valor elegido la X sí aparece (el selector es el correcto).
+    await user.click(screen.getByRole("combobox", { name: /tipo de vehículo/i }));
+    await user.click((await screen.findAllByText("Camión")).at(-1));
+    await waitFor(() => expect(botonLimpiar()).not.toBeNull());
+  });
+
+  it("muestra el indicador mientras cargan los catálogos", () => {
+    mockGetTiposVehiculo.mockReturnValue(new Promise(() => {}));
+    renderWithProviders(<ListaVehiculosFiltros onFiltersChange={vi.fn()} />);
+
+    expect(document.querySelector(".mantine-LoadingOverlay-root")).toBeInTheDocument();
+  });
+
   it("el placeholder de patente coincide con el del formulario", async () => {
     renderWithProviders(<ListaVehiculosFiltros onFiltersChange={vi.fn()} />);
     expect(await screen.findByPlaceholderText("Ej: AB123CD")).toBeInTheDocument();

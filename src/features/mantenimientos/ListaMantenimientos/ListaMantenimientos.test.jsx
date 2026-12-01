@@ -135,10 +135,56 @@ describe("ListaMantenimientos", () => {
     expect(await screen.findByText("AB123CD")).toBeInTheDocument();
 
     const table = screen.getByRole("table");
-    await user.click(within(table).getByRole("button"));
+    await user.click(within(table).getByRole("button", { name: "Acciones de AB123CD" }));
     await user.click(await screen.findByRole("menuitem", { name: "Eliminar", hidden: true }));
     await user.click(await screen.findByRole("button", { name: "Eliminar" }));
 
     expect(await screen.findByText("No se puede eliminar")).toBeInTheDocument();
+  });
+
+  it("abre el detalle con click en la fila o Enter en el enlace, no desde el checkbox", async () => {
+    mantenimientoApi.get.mockResolvedValue({
+      content: [MANTENIMIENTO],
+      totalElements: 1,
+      totalPages: 1,
+    });
+
+    const user = userEvent.setup();
+    renderWithProviders(<ListaMantenimientos />);
+    await screen.findByText("AB123CD");
+
+    const checkbox = screen.getByRole("checkbox", { name: "Seleccionar mantenimiento 1" });
+    await user.click(checkbox);
+    checkbox.focus();
+    await user.keyboard("{Enter}");
+    expect(window.location.pathname).toBe("/");
+
+    const enlace = screen.getByRole("link", { name: "Ver detalle del mantenimiento 1 de AB123CD" });
+    await user.click(screen.getByText("Juan Pérez"));
+    expect(window.location.pathname).toBe("/mantenimientos/1");
+
+    window.history.pushState({}, "", "/");
+    enlace.focus();
+    await user.keyboard("{Enter}");
+    expect(window.location.pathname).toBe("/mantenimientos/1");
+  });
+
+  it("'Limpiar filtros' vacía el campo, saca ?patente= y vuelve a pedir sin filtros", async () => {
+    mantenimientoApi.get.mockImplementation(({ patente }) =>
+      Promise.resolve(
+        patente
+          ? { content: [], totalElements: 0, totalPages: 0 }
+          : { content: [MANTENIMIENTO], totalElements: 1, totalPages: 1 },
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(<ListaMantenimientos />, { route: "/mantenimientos?patente=ZZ999ZZ" });
+
+    await user.click(await screen.findByRole("button", { name: "Limpiar filtros" }));
+
+    expect(await screen.findByText("Juan Pérez")).toBeInTheDocument();
+    expect(screen.getByLabelText("Patente")).toHaveValue("");
+    expect(window.location.search).toBe("");
   });
 });

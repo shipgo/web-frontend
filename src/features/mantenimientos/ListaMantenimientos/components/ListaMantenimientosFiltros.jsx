@@ -1,11 +1,10 @@
 import { useForm } from "@mantine/form";
 import { useDebouncedCallback } from "@mantine/hooks";
-import { Card, Flex, TextInput } from "@mantine/core";
+import { TextInput } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 
-import FilterSheet from "@components/FilterSheet";
+import FiltersCard from "@components/FiltersCard";
 import { useFieldSize } from "@components/useFieldSize";
-import { useIsMobile } from "@hooks/useIsMobile";
 
 /**
  * Filtros mapeados 1:1 a `MantenimientoFilter` (backend,
@@ -34,10 +33,16 @@ const formatValues = (values) =>
  *   SHG-FE-098). La lectura de la URL vive en `ListaMantenimientos/index.jsx`
  *   —la misma pasa como filtro inicial a `useGetMantenimientos`— para que el
  *   primer fetch salga ya filtrado en vez de disparar un segundo pedido acá.
+ * @param {() => void} props.onClear - "Limpiar" de la hoja mobile.
+ * @param {number} [props.resultsCount] - N de "Ver N resultados".
  */
-const ListaMantenimientosFiltros = ({ onFiltersChange, initialPatente = "", resultsCount }) => {
+const ListaMantenimientosFiltros = ({
+  onFiltersChange,
+  onClear,
+  initialPatente = "",
+  resultsCount,
+}) => {
   const size = useFieldSize();
-  const isMobile = useIsMobile();
   const debounceChange = useDebouncedCallback((values) => {
     onFiltersChange(formatValues(values));
   }, 500);
@@ -50,9 +55,10 @@ const ListaMantenimientosFiltros = ({ onFiltersChange, initialPatente = "", resu
     },
   });
 
+  // `setValues` y no `reset`: `reset` volvería a la patente que llegó por URL.
   const handleClear = () => {
-    form.reset();
-    onFiltersChange({});
+    form.setValues(DEFAULT_VALUES);
+    onClear();
   };
 
   const nombreField = (
@@ -62,7 +68,6 @@ const ListaMantenimientosFiltros = ({ onFiltersChange, initialPatente = "", resu
       size={size}
       label="Mecánico"
       placeholder="Nombre o apellido del mecánico..."
-      rightSection={<IconSearch size={18} />}
     />
   );
 
@@ -77,26 +82,15 @@ const ListaMantenimientosFiltros = ({ onFiltersChange, initialPatente = "", resu
     />
   );
 
-  if (isMobile) {
-    return (
-      <FilterSheet
-        search={patenteField}
-        activeCount={Object.keys(formatValues(form.values)).length}
-        resultsCount={resultsCount}
-        onClear={handleClear}
-      >
-        {nombreField}
-      </FilterSheet>
-    );
-  }
-
   return (
-    <Card component="search">
-      <Flex gap="md">
-        {nombreField}
-        {patenteField}
-      </Flex>
-    </Card>
+    <FiltersCard
+      search={patenteField}
+      activeCount={Object.keys(formatValues(form.values)).length}
+      resultsCount={resultsCount}
+      onClear={handleClear}
+    >
+      {nombreField}
+    </FiltersCard>
   );
 };
 

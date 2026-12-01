@@ -197,7 +197,7 @@ describe("DetalleEnvio", () => {
     expect(screen.getByText("Sucursal Sur")).toBeInTheDocument();
   });
 
-  it("muestra '-' cuando sucursalOrigen es null (SHG-FE-088)", async () => {
+  it("muestra '—' cuando sucursalOrigen es null (SHG-FE-088)", async () => {
     envioApi.getById.mockResolvedValue({
       ...EXISTING_ENVIO,
       sucursalOrigen: null,
@@ -210,9 +210,9 @@ describe("DetalleEnvio", () => {
     const sucursalOrigenLabel = await screen.findByText("Sucursal de origen");
     expect(sucursalOrigenLabel).toBeInTheDocument();
 
-    // Find the InfoItem container (Box) and verify "-" is shown within it
+    // Find the InfoItem container (Box) and verify "—" is shown within it
     const infoItemContainer = sucursalOrigenLabel.closest("div").parentElement;
-    expect(within(infoItemContainer).getByText("-")).toBeInTheDocument();
+    expect(within(infoItemContainer).getByText("—")).toBeInTheDocument();
 
     // Verify sucursal actual still shows its value
     expect(screen.getByText("Sucursal Centro")).toBeInTheDocument();
@@ -310,7 +310,7 @@ describe("DetalleEnvio", () => {
       });
 
       expect(await screen.findByText("Retiro en sucursal")).toBeInTheDocument();
-      expect(screen.getAllByText("-").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("—").length).toBeGreaterThan(0);
     });
 
     it("un envío a domicilio sigue mostrando Dirección de entrega como antes", async () => {

@@ -1,4 +1,5 @@
 import {
+  Accordion,
   Anchor,
   Card,
   createTheme,
@@ -26,6 +27,12 @@ export const THEME = createTheme({
   cursorType: "pointer",
   defaultRadius: "md",
   components: {
+    // `separated`: Mantine deja el ítem cerrado sin borde y con el gris del fondo (parece
+    // texto suelto). La clase le da fondo y borde de tarjeta (ver `styles/global.css`).
+    Accordion: Accordion.extend({
+      classNames: (_theme, props) =>
+        props.variant === "separated" ? { item: "shg-accordion-item" } : {},
+    }),
     Anchor: Anchor.extend({
       defaultProps: {
         underline: "never",

@@ -11,9 +11,9 @@ const TABS = [
 ];
 
 /**
- * Header compartido de `ListaMarcas`/`ListaModelos`: tabs para alternar entre
- * ambos catálogos (mismo router anidado, `/catalogo-vehiculos`) + el
- * `PageHeader` canónico con el botón de alta y exportación. Evita duplicar la navegación
+ * Header compartido de `ListaMarcas`/`ListaModelos`: el `PageHeader` canónico
+ * con el botón de alta y exportación y, debajo, las tabs para alternar entre
+ * ambos catálogos (mismo router anidado, `/catalogo-vehiculos`). Evita duplicar la navegación
  * entre las dos pantallas de listado — ver nota de alcance en
  * `planning/tasks/SHG-FE-059.md` sobre por qué Marca y Modelo comparten
  * feature en vez de vivir en dos secciones de nav separadas.
@@ -55,6 +55,18 @@ const CatalogoVehiculosHeader = ({
 
   return (
     <Stack gap="md">
+      <PageHeader
+        title={title}
+        subtitle={subtitle}
+        primaryAction={{
+          label: createLabel,
+          icon: <IconPlus />,
+          component: Link,
+          to: createHref,
+        }}
+        secondaryActions={secondaryActions}
+      />
+
       <Tabs
         value={active}
         onChange={(value) => navigate(`/${value}`)}
@@ -67,18 +79,6 @@ const CatalogoVehiculosHeader = ({
           ))}
         </Tabs.List>
       </Tabs>
-
-      <PageHeader
-        title={title}
-        subtitle={subtitle}
-        primaryAction={{
-          label: createLabel,
-          icon: <IconPlus />,
-          component: Link,
-          to: createHref,
-        }}
-        secondaryActions={secondaryActions}
-      />
     </Stack>
   );
 };

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Children, useState } from 'react';
 import { Box, Button, Drawer, Flex, Group, Stack, Text } from '@mantine/core';
 import { IconAdjustmentsHorizontal } from '@tabler/icons-react';
 
@@ -10,7 +10,7 @@ import { useIsMobile } from '@hooks/useIsMobile';
  * Cómo adaptar una pantalla (el estado/`useForm` sigue viviendo en la pantalla;
  * este componente sólo acomoda el layout):
  * ```jsx
- * <Card component="search">
+ * <Card component="search">   // o directamente `FiltersCard`, que ya lo trae
  *   <FilterSheet
  *     search={<TextInput {...form.getInputProps('search')} label="Buscar envío" />}
  *     quickFilters={QUICK_FILTERS.map((f) => <Chip key={f.label} ...>{f.label}</Chip>)}
@@ -25,6 +25,7 @@ import { useIsMobile } from '@hooks/useIsMobile';
  * </Card>
  * ```
  * - `search`: el campo principal (siempre visible, afuera de la hoja).
+ * - Sin `children` (un solo filtro) no hay botón "Filtros" ni hoja.
  * - `children`: los campos restantes; van dentro de la hoja en mobile, uno por
  *   fila (y con `size` md), y en escritorio en una fila junto a `search` igual que hoy.
  * - `quickFilters`: chips; quedan visibles afuera de la hoja, en una fila con
@@ -35,7 +36,7 @@ import { useIsMobile } from '@hooks/useIsMobile';
  *
  * @param {Object} props
  * @param {import('react').ReactNode} props.search Campo principal.
- * @param {import('react').ReactNode} props.children Campos secundarios.
+ * @param {import('react').ReactNode} [props.children] Campos secundarios.
  * @param {import('react').ReactNode} [props.quickFilters] Chips.
  * @param {number} [props.activeCount] Filtros activos, para "Filtros (N)".
  * @param {number} [props.resultsCount] N de "Ver N resultados" (si falta: "Ver resultados").
@@ -53,15 +54,18 @@ const FilterSheet = ({
 }) => {
   const isMobile = useIsMobile();
   const [opened, setOpened] = useState(false);
+  // `toArray` descarta null/false/undefined: un `[]` o un campo condicional apagado no cuentan.
+  const hasFields = Children.toArray(children).length > 0;
+  const hasQuickFilters = Children.toArray(quickFilters).length > 0;
 
   if (!isMobile) {
     return (
       <>
-        <Flex mb="md" gap="md" align="flex-start">
+        <Flex mb={hasQuickFilters ? 'md' : undefined} gap="md" align="flex-start">
           {search}
           {children}
         </Flex>
-        {quickFilters && <Flex gap="xs">{quickFilters}</Flex>}
+        {hasQuickFilters && <Flex gap="xs">{quickFilters}</Flex>}
       </>
     );
   }
@@ -72,18 +76,20 @@ const FilterSheet = ({
     <Stack gap="sm">
       <Group gap="xs" wrap="nowrap" align="flex-end">
         <Box flex={1} miw={0}>{search}</Box>
-        <Button
-          variant="default"
-          size="md"
-          mih={44}
-          leftSection={<IconAdjustmentsHorizontal size={18} />}
-          onClick={() => setOpened(true)}
-        >
-          {activeCount > 0 ? `Filtros (${activeCount})` : 'Filtros'}
-        </Button>
+        {hasFields && (
+          <Button
+            variant="default"
+            size="md"
+            mih={44}
+            leftSection={<IconAdjustmentsHorizontal size={18} />}
+            onClick={() => setOpened(true)}
+          >
+            {activeCount > 0 ? `Filtros (${activeCount})` : 'Filtros'}
+          </Button>
+        )}
       </Group>
 
-      {quickFilters && (
+      {hasQuickFilters && (
         <Group gap="xs" wrap="nowrap" style={{ overflowX: 'auto' }} data-testid="quick-filters">
           {quickFilters}
         </Group>

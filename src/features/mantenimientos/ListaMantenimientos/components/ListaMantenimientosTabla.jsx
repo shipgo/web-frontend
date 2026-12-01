@@ -1,11 +1,11 @@
 import { useLocation } from "wouter";
-import { Checkbox, Stack, Table, Text } from "@mantine/core";
+import { Badge, Checkbox, Stack, Table, Text } from "@mantine/core";
 
-import { RowActionsMenu } from "@components";
+import { EnlaceFila, FilaClickable, RowActionsMenu } from "@components";
 import { EMPTY } from "@domain/format";
 import { timeFromNow, toLocalDateTime } from "@utils/dates";
 
-import { getActionsForRow, marcaModelo } from "./actions";
+import { etiquetaSeleccion, getActionsForRow, marcaModelo } from "./actions";
 import { useDeleteMantenimiento } from "../hooks/useDeleteMantenimiento";
 
 const ListaMantenimientosTabla = ({
@@ -28,6 +28,7 @@ const ListaMantenimientosTabla = ({
         <Table.Tr>
           <Table.Th w={40}>
             <Checkbox
+              aria-label="Seleccionar todos los mantenimientos"
               checked={allSelected}
               indeterminate={indeterminate}
               onChange={onToggleAll}
@@ -38,7 +39,7 @@ const ListaMantenimientosTabla = ({
           <Table.Th>Mecánico</Table.Th>
           <Table.Th>Período</Table.Th>
           <Table.Th>Sucursal</Table.Th>
-          <Table.Th>Acciones</Table.Th>
+          <Table.Th w={100}>Acciones</Table.Th>
         </Table.Tr>
       </Table.Thead>
 
@@ -46,20 +47,25 @@ const ListaMantenimientosTabla = ({
         {items.map((item) => {
           const vehiculo = item.vehiculo;
           const patente = vehiculo?.patente ?? "-";
-          const tipo = item.tipoMantenimiento?.nombre ?? "-";
+          const tipo = item.tipoMantenimiento?.nombre;
           const mecanico =
             `${item.nombreMecanico ?? ""} ${item.apellidoMecanico ?? ""}`.trim() || "-";
           const sucursal = item.sucursal?.nombre ?? "-";
           const fecha = item.fechaHoraMantenimiento;
           const fin = item.fechaHoraFin;
 
+          const href = `~/mantenimientos/${item.id}`;
+          const verDetalle = () => navigate(href);
+
           return (
-            <Table.Tr
+            <FilaClickable
               key={item.id}
+              href={href}
               bg={selectedIds.has(item.id) ? "var(--mantine-color-blue-light)" : undefined}
             >
-              <Table.Td>
+              <Table.Td data-sin-navegacion>
                 <Checkbox
+                  aria-label={etiquetaSeleccion(item)}
                   checked={selectedIds.has(item.id)}
                   onChange={() => onToggle(item.id)}
                 />
@@ -68,10 +74,15 @@ const ListaMantenimientosTabla = ({
               <Table.Td>
                 <Stack gap={0}>
                   <Text size="sm" fw={600}>
-                    {patente}
+                    <EnlaceFila
+                      href={href}
+                      label={`Ver detalle del mantenimiento ${item.id} de ${patente}`}
+                    >
+                      {patente}
+                    </EnlaceFila>
                   </Text>
                   {marcaModelo(vehiculo) && (
-                    <Text size="xs" c="dimmed">
+                    <Text size="xs" fw={600}>
                       {marcaModelo(vehiculo)}
                     </Text>
                   )}
@@ -79,7 +90,15 @@ const ListaMantenimientosTabla = ({
               </Table.Td>
 
               <Table.Td>
-                <Text size="sm">{tipo}</Text>
+                {tipo ? (
+                  <Badge variant="light" radius="md" miw="max-content" c="var(--shg-badge-text-primary)">
+                    {tipo}
+                  </Badge>
+                ) : (
+                  <Text size="sm" c="dimmed">
+                    {EMPTY}
+                  </Text>
+                )}
               </Table.Td>
 
               <Table.Td>
@@ -93,7 +112,7 @@ const ListaMantenimientosTabla = ({
                       {toLocalDateTime(fecha)}
                       {fin ? ` a ${toLocalDateTime(fin)}` : ""}
                     </Text>
-                    <Text size="xs" fw="bold">
+                    <Text size="xs" fw={600}>
                       {timeFromNow(fecha)}
                     </Text>
                   </Stack>
@@ -108,10 +127,10 @@ const ListaMantenimientosTabla = ({
                 <Text size="sm">{sucursal}</Text>
               </Table.Td>
 
-              <Table.Td>
+              <Table.Td data-sin-navegacion>
                 <RowActionsMenu
                   actions={getActionsForRow({
-                    onVerDetalles: () => navigate(`~/mantenimientos/${item.id}`),
+                    onVerDetalles: verDetalle,
                     onEditar: () => navigate(`~/mantenimientos/${item.id}/editar`),
                     onEliminar: () => confirmDelete(item),
                   })}
@@ -119,7 +138,7 @@ const ListaMantenimientosTabla = ({
                   ariaLabel={`Acciones de ${patente}`}
                 />
               </Table.Td>
-            </Table.Tr>
+            </FilaClickable>
           );
         })}
       </Table.Tbody>

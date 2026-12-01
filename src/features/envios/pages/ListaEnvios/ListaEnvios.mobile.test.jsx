@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { renderWithProviders } from '../../../../test/renderWithProviders';
@@ -73,6 +73,15 @@ describe('ListaEnvios en mobile', () => {
     await user.click(screen.getByRole('button', { name: /Filtros/ }));
     expect(await screen.findByLabelText('Destino')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ver 1 resultados/ })).toBeInTheDocument();
+  });
+
+  it('el pie tiene "Actualizar" y vuelve a pedir los envíos', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ListaEnvios />);
+
+    await screen.findByTestId('list-card');
+    await user.click(screen.getByRole('button', { name: 'Actualizar' }));
+    await waitFor(() => expect(envioApi.get).toHaveBeenCalledTimes(2));
   });
 
   it('en escritorio sigue mostrando la tabla', async () => {

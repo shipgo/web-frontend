@@ -1,94 +1,64 @@
-import { useEffect, useState } from "react";
 import { useLocation, useParams } from "wouter";
-import { Card, Text } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
-import { IconEdit, IconX } from "@tabler/icons-react";
+import { IconEdit } from "@tabler/icons-react";
 
 import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
-import RecursoNoEncontrado from "@components/RecursoNoEncontrado";
+import ScreenContainer from "@components/ScreenContainer";
+import StickyActionBar, { STICKY_ACTION_BAR_HEIGHT } from "@components/StickyActionBar";
+import { useIsMobile } from "@hooks/useIsMobile";
 import { isNotFoundError } from "@utils/httpErrors";
-import { REINTENTAR_MAS_TARDE } from "@copy/common";
-import { mantenimientoApi } from "../api/mantenimientos.api";
 
 import MantenimientoPerfil from "../components/MantenimientoPerfil";
+
+import { useMantenimientoDetalle } from "./hooks/useMantenimientoDetalle";
 
 const DetalleMantenimiento = () => {
   const { id } = useParams();
   const [, navigate] = useLocation();
+  const isMobile = useIsMobile();
 
-  const [mantenimiento, setMantenimiento] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
+  const { data: mantenimiento, isPending, isError, error, refetch } = useMantenimientoDetalle(id);
+  const notFound = isError && isNotFoundError(error);
 
-  useEffect(() => {
-    if (!id) return;
-
-    let cancelled = false;
-    setLoading(true);
-    setNotFound(false);
-
-    mantenimientoApi
-      .getById(id)
-      .then((data) => {
-        if (!cancelled) setMantenimiento(data);
-      })
-      .catch((error) => {
-        if (isNotFoundError(error)) {
-          if (!cancelled) setNotFound(true);
-          return;
-        }
-        console.error("Error cargando mantenimiento:", error);
-        notifications.show({
-          title: "No se pudo cargar la información del mantenimiento",
-          message: REINTENTAR_MAS_TARDE,
-          color: "red",
-          icon: <IconX />,
-        });
-        navigate("~/mantenimientos");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id, navigate]);
-
-  if (notFound) {
-    return (
-      <PageContainer>
-        <PageBreadcrumbsHeader entidad="Mantenimientos" accion="Detalle de mantenimiento" />
-        <RecursoNoEncontrado recurso="Mantenimiento" listaHref="~/mantenimientos" listaLabel="Volver a mantenimientos" />
-      </PageContainer>
-    );
-  }
-
-  if (loading) {
-    return (
-      <PageContainer>
-        <Card>
-          <Text>Cargando mantenimiento...</Text>
-        </Card>
-      </PageContainer>
-    );
-  }
-
-  return (
-    <PageContainer>
-      <PageBreadcrumbsHeader
-        entidad="Mantenimientos"
-        accion="Detalle de mantenimiento"
-        descripcion={`Información completa del mantenimiento #${id}`}
-        primaryAction={{
+  // Escritorio: "Editar" en el encabezado. Mobile: en la barra fija.
+  const editar =
+    mantenimiento && !isError
+      ? {
           label: "Editar",
           icon: <IconEdit size={18} />,
           onClick: () => navigate(`~/mantenimientos/${id}/editar`),
-        }}
+        }
+      : undefined;
+  const barra = isMobile ? editar : undefined;
+
+  return (
+    <PageContainer pb={barra ? STICKY_ACTION_BAR_HEIGHT + 16 : undefined}>
+      <PageBreadcrumbsHeader
+        entidad="Mantenimientos"
+        accion="Detalle de mantenimiento"
+        tituloMobile="Mantenimiento"
+        primaryAction={isMobile ? undefined : editar}
       />
 
-      <MantenimientoPerfil mantenimiento={mantenimiento} />
+      <ScreenContainer
+        onLoading={{ show: isPending, description: "Cargando mantenimiento..." }}
+        onNotFound={{
+          show: notFound,
+          recurso: "Mantenimiento",
+          listaHref: "~/mantenimientos",
+          listaLabel: "Volver a mantenimientos",
+        }}
+        onError={{
+          show: isError && !notFound,
+          title: "No se pudo cargar el mantenimiento",
+          description: "No pudimos cargar el mantenimiento. Probá de nuevo en unos minutos.",
+          onClick: refetch,
+        }}
+      >
+        {mantenimiento && <MantenimientoPerfil mantenimiento={mantenimiento} />}
+      </ScreenContainer>
+
+      {barra && <StickyActionBar fixed {...barra} />}
     </PageContainer>
   );
 };
