@@ -1,16 +1,15 @@
-import { Fragment, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import { Card, Flex, Pagination, Text } from "@mantine/core";
 import { useSet } from "@mantine/hooks";
 
 import PageContainer from "@components/PageContainer";
 import ResponsiveList from "@components/ResponsiveList";
 import ListCard from "@components/ListCard";
-import ResultsCounter from "@components/ResultsCounter";
+import ListContainer from "@components/ListContainer";
+import ListFooter from "@components/ListFooter";
 import RowActionsMenu from "@components/RowActionsMenu";
 import SelectionBanner from "@components/SelectionBanner";
 
-import { useIsMobile } from "@hooks/useIsMobile";
 import { useBulkDelete } from "@hooks/useBulkDelete";
 import { useCsvExport } from "@hooks/useCsvExport";
 import { useExportSelectedCsv } from "@hooks/useExportSelectedCsv";
@@ -23,7 +22,7 @@ import { mantenimientoApi } from "../api/mantenimientos.api";
 import ListaMantenimientosHeader from "./components/ListaMantenimientosHeader";
 import ListaMantenimientosFiltros from "./components/ListaMantenimientosFiltros";
 import ListaMantenimientosTabla from "./components/ListaMantenimientosTabla";
-import { getActionsForRow } from "./components/actions";
+import { getActionsForRow, marcaModelo } from "./components/actions";
 
 import { useDeleteMantenimiento } from "./hooks/useDeleteMantenimiento";
 import { useGetMantenimientos } from "./hooks/useGetMantenimientos";
@@ -33,11 +32,12 @@ const ESTADOS_LISTA = listaEstados({ singular: 'mantenimiento', plural: 'manteni
 
 const PAGE_LIMIT = 10;
 
-const renderCard = (item, { selected, onToggle, actions }) => {
+const renderCard = (item, { selected, onToggle, actions, onClick }) => {
   const patente = item.vehiculo?.patente ?? "-";
   const mecanico = `${item.nombreMecanico ?? ""} ${item.apellidoMecanico ?? ""}`.trim() || "-";
   const fecha = item.fechaHoraMantenimiento;
   const fin = item.fechaHoraFin;
+  const unidad = marcaModelo(item.vehiculo);
 
   return (
     <ListCard
@@ -48,7 +48,9 @@ const renderCard = (item, { selected, onToggle, actions }) => {
       onToggle={onToggle}
       selectLabel={`Seleccionar ${patente}`}
       actions={actions}
+      onClick={onClick}
       lines={[
+        ...(unidad ? [unidad] : []),
         { label: "Mecánico", value: mecanico },
         {
           label: "Período",
@@ -83,6 +85,7 @@ const ListaMantenimientos = () => {
     fetchExportRows,
     setPage,
     setFilters,
+    clearFilters,
     params: { filters, page },
   } = useGetMantenimientos(PAGE_LIMIT, initialFilters);
 
@@ -131,12 +134,23 @@ const ListaMantenimientos = () => {
     }
   };
 
-  const showPagination = data.total > PAGE_LIMIT;
-
-  const isMobile = useIsMobile();
   const [, navigate] = useLocation();
   const { confirmDelete } = useDeleteMantenimiento(refetchMantenimientos);
-  const ListWrapper = isMobile ? Fragment : Card;
+
+  // "Limpiar" de la hoja de filtros. También saca `?patente=` de la URL, para
+  // que el filtro con el que se llegó no vuelva al remontar o recargar.
+  const handleClearFilters = () => {
+    clearFilters();
+    if (patenteFromUrl) navigate("~/mantenimientos", { replace: true });
+  };
+
+  // "Limpiar filtros" del estado sin resultados: además remonta los filtros
+  // (como `ListaEnvios`) para vaciar los campos visibles.
+  const [filtrosKey, setFiltrosKey] = useState(0);
+  const handleClearEmptyResults = () => {
+    handleClearFilters();
+    setFiltrosKey((k) => k + 1);
+  };
 
   const getActions = (item) => (
     <RowActionsMenu
@@ -159,7 +173,9 @@ const ListaMantenimientos = () => {
       />
 
       <ListaMantenimientosFiltros
+        key={filtrosKey}
         onFiltersChange={setFilters}
+        onClear={handleClearFilters}
         initialPatente={patenteFromUrl}
         resultsCount={data.total}
       />
@@ -173,13 +189,15 @@ const ListaMantenimientos = () => {
         onDelete={() => confirmBulkDelete((data.results ?? []).filter((item) => selectedIds.has(item.id)))}
       />
 
-      <ListWrapper>
+      <ListContainer>
         <ResponsiveList
           items={data.results}
           selectedIds={selectedIds}
           onToggle={onToggle}
           getActions={getActions}
-          renderCard={renderCard}
+          renderCard={(item, ctx) =>
+            renderCard(item, { ...ctx, onClick: () => navigate(`~/mantenimientos/${item.id}`) })
+          }
           onLoading={{ show: isLoading, description: "Cargando mantenimientos..." }}
           onError={{
             show: isError,
@@ -195,6 +213,7 @@ const ListaMantenimientos = () => {
             show: data.total === 0 && Object.keys(filters).length > 0,
             title: ESTADOS_LISTA.sinResultadosTitulo,
             description: ESTADOS_LISTA.sinResultadosDescripcion,
+            onClick: handleClearEmptyResults,
           }}
         >
           <ListaMantenimientosTabla
@@ -205,33 +224,16 @@ const ListaMantenimientos = () => {
             onRefresh={refetchMantenimientos}
           />
         </ResponsiveList>
-      </ListWrapper>
+      </ListContainer>
 
-      {isMobile ? (
-        <ResultsCounter
-          amount={data.total}
-          limit={PAGE_LIMIT}
-          currentPage={page}
-          isLoading={isLoading}
-          onRefresh={refetchMantenimientos}
-          onPageChange={setPage}
-          totalPages={Math.ceil(data.total / PAGE_LIMIT) || 1}
-        />
-      ) : (
-        <Flex align="center">
-          <Pagination
-            value={page}
-            onChange={setPage}
-            total={Math.ceil(data.total / PAGE_LIMIT) || 1}
-            disabled={!showPagination}
-          />
-          <Text c="dimmed" ml="auto">
-            {data.total > 0
-              ? `Mostrando ${(page - 1) * PAGE_LIMIT + 1} - ${Math.min(page * PAGE_LIMIT, data.total)} de ${data.total} resultados`
-              : "0 resultados"}
-          </Text>
-        </Flex>
-      )}
+      <ListFooter
+        total={data.total}
+        page={page}
+        pageSize={PAGE_LIMIT}
+        onPageChange={setPage}
+        onRefresh={refetchMantenimientos}
+        isLoading={isLoading}
+      />
     </PageContainer>
   );
 };

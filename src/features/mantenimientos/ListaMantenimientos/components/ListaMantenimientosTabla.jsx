@@ -1,5 +1,5 @@
 import { useLocation } from "wouter";
-import { Checkbox, Stack, Table, Text } from "@mantine/core";
+import { Badge, Checkbox, Stack, Table, Text } from "@mantine/core";
 
 import { RowActionsMenu } from "@components";
 import { EMPTY } from "@domain/format";
@@ -28,6 +28,7 @@ const ListaMantenimientosTabla = ({
         <Table.Tr>
           <Table.Th w={40}>
             <Checkbox
+              aria-label="Seleccionar todos los mantenimientos"
               checked={allSelected}
               indeterminate={indeterminate}
               onChange={onToggleAll}
@@ -38,7 +39,7 @@ const ListaMantenimientosTabla = ({
           <Table.Th>Mecánico</Table.Th>
           <Table.Th>Período</Table.Th>
           <Table.Th>Sucursal</Table.Th>
-          <Table.Th>Acciones</Table.Th>
+          <Table.Th w={100}>Acciones</Table.Th>
         </Table.Tr>
       </Table.Thead>
 
@@ -46,20 +47,36 @@ const ListaMantenimientosTabla = ({
         {items.map((item) => {
           const vehiculo = item.vehiculo;
           const patente = vehiculo?.patente ?? "-";
-          const tipo = item.tipoMantenimiento?.nombre ?? "-";
+          const tipo = item.tipoMantenimiento?.nombre;
           const mecanico =
             `${item.nombreMecanico ?? ""} ${item.apellidoMecanico ?? ""}`.trim() || "-";
           const sucursal = item.sucursal?.nombre ?? "-";
           const fecha = item.fechaHoraMantenimiento;
           const fin = item.fechaHoraFin;
 
+          const verDetalle = () => navigate(`~/mantenimientos/${item.id}`);
+
           return (
             <Table.Tr
               key={item.id}
+              onClick={verDetalle}
+              onKeyDown={(event) => {
+                // Sólo con el foco en la fila: Enter/Espacio en el checkbox o el menú no navegan.
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  verDetalle();
+                }
+              }}
+              tabIndex={0}
+              role="button"
+              aria-label={`Ver detalle del mantenimiento ${item.id}`}
+              style={{ cursor: "pointer" }}
               bg={selectedIds.has(item.id) ? "var(--mantine-color-blue-light)" : undefined}
             >
-              <Table.Td>
+              <Table.Td onClick={(event) => event.stopPropagation()}>
                 <Checkbox
+                  aria-label={`Seleccionar mantenimiento ${item.id}`}
                   checked={selectedIds.has(item.id)}
                   onChange={() => onToggle(item.id)}
                 />
@@ -71,7 +88,7 @@ const ListaMantenimientosTabla = ({
                     {patente}
                   </Text>
                   {marcaModelo(vehiculo) && (
-                    <Text size="xs" c="dimmed">
+                    <Text size="xs" fw={600}>
                       {marcaModelo(vehiculo)}
                     </Text>
                   )}
@@ -79,7 +96,15 @@ const ListaMantenimientosTabla = ({
               </Table.Td>
 
               <Table.Td>
-                <Text size="sm">{tipo}</Text>
+                {tipo ? (
+                  <Badge variant="light" radius="md" c="var(--shg-badge-text-primary)">
+                    {tipo}
+                  </Badge>
+                ) : (
+                  <Text size="sm" c="dimmed">
+                    {EMPTY}
+                  </Text>
+                )}
               </Table.Td>
 
               <Table.Td>
@@ -93,7 +118,7 @@ const ListaMantenimientosTabla = ({
                       {toLocalDateTime(fecha)}
                       {fin ? ` a ${toLocalDateTime(fin)}` : ""}
                     </Text>
-                    <Text size="xs" fw="bold">
+                    <Text size="xs" fw={600}>
                       {timeFromNow(fecha)}
                     </Text>
                   </Stack>
@@ -108,10 +133,10 @@ const ListaMantenimientosTabla = ({
                 <Text size="sm">{sucursal}</Text>
               </Table.Td>
 
-              <Table.Td>
+              <Table.Td onClick={(event) => event.stopPropagation()}>
                 <RowActionsMenu
                   actions={getActionsForRow({
-                    onVerDetalles: () => navigate(`~/mantenimientos/${item.id}`),
+                    onVerDetalles: verDetalle,
                     onEditar: () => navigate(`~/mantenimientos/${item.id}/editar`),
                     onEliminar: () => confirmDelete(item),
                   })}

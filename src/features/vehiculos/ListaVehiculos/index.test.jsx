@@ -1,4 +1,5 @@
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import { renderWithProviders } from "../../../test/renderWithProviders";
@@ -75,5 +76,17 @@ describe("ListaVehiculos", () => {
         screen.getByText(/todavía no hay vehículos/i)
       ).toBeInTheDocument();
     });
+  });
+
+  it('"Limpiar filtros" vacía el campo y vuelve a pedir sin filtros', async () => {
+    vehiculoApi.get.mockResolvedValue({ content: [], totalElements: 0, totalPages: 0 });
+    const user = userEvent.setup();
+    renderWithProviders(<ListaVehiculos />);
+
+    await user.type(screen.getByLabelText("Patente"), "ZZZ");
+    await user.click(await screen.findByRole("button", { name: "Limpiar filtros" }));
+
+    await waitFor(() => expect(screen.getByLabelText("Patente")).toHaveValue(""));
+    expect(await screen.findByText(/todavía no hay vehículos/i)).toBeInTheDocument();
   });
 });

@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useForm } from "@mantine/form";
 import { useDebouncedCallback } from "@mantine/hooks";
-import { Card, Flex, NumberInput, Select, TextInput } from "@mantine/core";
+import { NumberInput, Select, TextInput } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 
-import FilterSheet from "@components/FilterSheet";
+import FiltersCard from "@components/FiltersCard";
 import { useFieldSize } from "@components/useFieldSize";
-import { useIsMobile } from "@hooks/useIsMobile";
 
 import { marcaApi } from "../../api/catalogoVehiculos.api";
 
@@ -22,8 +21,6 @@ const formatValues = (values) =>
 
 const ListaModelosFiltros = ({ onFiltersChange, resultsCount }) => {
   const size = useFieldSize();
-  const isMobile = useIsMobile();
-  const lastValuesRef = useRef(DEFAULT_VALUES);
   const [marcas, setMarcas] = useState([]);
 
   useEffect(() => {
@@ -42,10 +39,7 @@ const ListaModelosFiltros = ({ onFiltersChange, resultsCount }) => {
   const form = useForm({
     mode: "controlled",
     initialValues: DEFAULT_VALUES,
-    onValuesChange: (values) => {
-      lastValuesRef.current = values;
-      debounceChange(values);
-    },
+    onValuesChange: debounceChange,
   });
 
   const handleClear = () => {
@@ -87,28 +81,16 @@ const ListaModelosFiltros = ({ onFiltersChange, resultsCount }) => {
     />
   );
 
-  if (isMobile) {
-    return (
-      <FilterSheet
-        search={nombreField}
-        activeCount={Object.keys(formatValues(form.values)).length}
-        resultsCount={resultsCount}
-        onClear={handleClear}
-      >
-        {marcaField}
-        {anioField}
-      </FilterSheet>
-    );
-  }
-
   return (
-    <Card component="search">
-      <Flex gap="md">
-        {nombreField}
-        {marcaField}
-        {anioField}
-      </Flex>
-    </Card>
+    <FiltersCard
+      search={nombreField}
+      activeCount={Object.keys(formatValues(form.values)).length}
+      resultsCount={resultsCount}
+      onClear={handleClear}
+    >
+      {marcaField}
+      {anioField}
+    </FiltersCard>
   );
 };
 

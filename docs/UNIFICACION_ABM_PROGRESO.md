@@ -19,8 +19,8 @@ Sin tareas SHG-FE ni issues (pedido del owner): este archivo es el único regist
 - [x] 3. Visto bueno del owner (2026-12-01, "dale": valen las recomendaciones)
 - [ ] 4. Implementación en la rama `feat/unificacion-abm` (workers sonnet sin commitear; commitea el orquestador)
   - [x] Ola 0 · compartidos (API en `unificacion-abm/API_COMPARTIDOS.md`; 1477 tests OK)
-  - [ ] Ola 1 · A usuarios · B vehículos · C mantenimientos · D catálogo (en paralelo) — **en curso**
-  - [ ] Ola 2 · Envíos y Viajes
+  - [x] Ola 1 · usuarios, vehículos, mantenimientos y catálogo (1521 tests, lint y build OK)
+  - [ ] Ola 2 · Envíos y Viajes — **en curso**
 - [ ] 5. Revisión opus hasta 95/100
 
 Rúbrica de puntaje (propuesta e implementación): `unificacion-abm/RUBRICA.md`.
@@ -40,3 +40,9 @@ dev, y `SHOTS_PASSWORD=<password del seed> node docs/unificacion-abm/shots.mjs <
 - D2 sí, en la ola 2. · D3 no (sin detalle de marca/modelo). · D4 no (sin borrado masivo).
 - D5 sí (título mobile "Mantenimiento"). · D6 sí ("Reintentar" en los detalles).
 - Fuera de este trabajo: D7 (historial de estados del vehículo) y D8 (botón "Ver vehículo" en mantenimiento).
+
+## Observaciones de los workers (a mirar en la revisión)
+- `ListCard` clickable no recibe foco por teclado (mobile; el menú "Ver detalles" lo cubre).
+- `EditarMantenimiento` sigue con aviso y vuelta al listado ante errores no 404 (fuera de alcance).
+- `e2e/cases/axe-dark-mode-badges.js`: la excepción `vehiculos-lista-dark`/`label` probablemente ya sobra.
+- La fila clickable de `ListaViajesTabla` no ignora Enter/Espacio del checkbox o del menú (sin probar).

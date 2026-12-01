@@ -2,11 +2,10 @@ import { useRef, useState, useEffect } from "react";
 
 import { useForm } from "@mantine/form";
 import { useDebouncedCallback } from "@mantine/hooks";
-import { Card, Chip, TextInput, Select, LoadingOverlay } from "@mantine/core";
+import { TextInput, Select } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 
-import { FilterSheet, useFieldSize } from "@components";
-import { useIsMobile } from "@hooks/useIsMobile";
+import { FiltersCard, QuickFilterChip, useFieldSize } from "@components";
 import { tipoVehiculoApi, combustibleApi } from "@api/vehiculo.api";
 
 // Chips de acceso rápido por "familia" de tipo. `termino` es lo que se manda en
@@ -37,7 +36,7 @@ const formatValues = (values) =>
       .map(([key, value]) => [key, { label: key, values: value }])
   );
 
-const ListaVehiculosFiltros = ({ disabled, onFiltersChange }) => {
+const ListaVehiculosFiltros = ({ disabled, onFiltersChange, resultsCount }) => {
   const [selectedQuickFilter, setSelectedQuickFilter] = useState(null);
   const [tiposVehiculo, setTiposVehiculo] = useState([]);
   const [combustibles, setCombustibles] = useState([]);
@@ -117,81 +116,71 @@ const ListaVehiculosFiltros = ({ disabled, onFiltersChange }) => {
   };
 
   const size = useFieldSize();
-  const isMobile = useIsMobile();
   const activeCount = Object.values(form.values).filter(Boolean).length;
 
-  const content = (
-    <>
-      <LoadingOverlay visible={catalogsLoading} overlayProps={{ radius: "md", blur: 2 }} />
-      <FilterSheet
-        activeCount={activeCount}
-        onClear={() => {
-          setSelectedQuickFilter(null);
-          form.setValues(DEFAULT_VALUES);
-        }}
-        search={
-          <TextInput
-            {...form.getInputProps("patente")}
-            size={size}
-            flex={1}
-            label="Patente"
-            placeholder="Ej: AB123CD"
-            rightSection={<IconSearch size={18} />}
-          />
-        }
-        quickFilters={
-          quickFilters.length > 0
-            ? quickFilters.map(({ label }) => (
-                <Chip
-                  key={label}
-                  disabled={disabled}
-                  variant="light"
-                  checked={selectedQuickFilter === label}
-                  onChange={() => handleQuickFilter(label)}
-                >
-                  {label}
-                </Chip>
-              ))
-            : undefined
-        }
-      >
+  return (
+    <FiltersCard
+      loading={catalogsLoading}
+      activeCount={activeCount}
+      resultsCount={resultsCount}
+      onClear={() => {
+        setSelectedQuickFilter(null);
+        form.setValues(DEFAULT_VALUES);
+      }}
+      search={
         <TextInput
-          {...form.getInputProps("modelo")}
+          {...form.getInputProps("patente")}
           size={size}
           flex={1}
-          label="Modelo"
-          placeholder="Ej: Hilux"
+          label="Patente"
+          placeholder="Ej: AB123CD"
+          rightSection={<IconSearch size={18} />}
         />
+      }
+      quickFilters={quickFilters.map(({ label }) => (
+        <QuickFilterChip
+          key={label}
+          disabled={disabled}
+          checked={selectedQuickFilter === label}
+          onChange={() => handleQuickFilter(label)}
+        >
+          {label}
+        </QuickFilterChip>
+      ))}
+    >
+      <TextInput
+        {...form.getInputProps("modelo")}
+        size={size}
+        flex={1}
+        label="Modelo"
+        placeholder="Ej: Hilux"
+      />
 
-        <Select
-          {...form.getInputProps("tipoVehiculo")}
-          size={size}
-          flex={1}
-          label="Tipo de vehículo"
-          placeholder="Seleccioná un tipo"
-          data={tiposVehiculo}
-          searchable
-          clearable
-        />
+      {/* `|| null`: con '' Mantine considera que hay valor y muestra la X de limpiar. */}
+      <Select
+        {...form.getInputProps("tipoVehiculo")}
+        value={form.values.tipoVehiculo || null}
+        size={size}
+        flex={1}
+        label="Tipo de vehículo"
+        placeholder="Seleccioná un tipo"
+        data={tiposVehiculo}
+        searchable
+        clearable
+      />
 
-        <Select
-          {...form.getInputProps("combustible")}
-          size={size}
-          flex={1}
-          label="Combustible"
-          placeholder="Seleccioná un combustible"
-          data={combustibles}
-          searchable
-          clearable
-        />
-      </FilterSheet>
-    </>
-  );
-
-  return isMobile ? (
-    <div role="search" style={{ position: "relative" }}>{content}</div>
-  ) : (
-    <Card component="search">{content}</Card>
+      <Select
+        {...form.getInputProps("combustible")}
+        value={form.values.combustible || null}
+        size={size}
+        flex={1}
+        label="Combustible"
+        placeholder="Seleccioná un combustible"
+        data={combustibles}
+        searchable
+        clearable
+      />
+    </FiltersCard>
   );
 };
 

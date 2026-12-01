@@ -1,12 +1,11 @@
-import { Card, Flex, Pagination, Text } from "@mantine/core";
-import { Fragment } from "react";
+import { useState } from "react";
 
 import PageContainer from "@components/PageContainer";
 import ResponsiveList from "@components/ResponsiveList";
 import ListCard from "@components/ListCard";
-import ResultsCounter from "@components/ResultsCounter";
+import ListContainer from "@components/ListContainer";
+import ListFooter from "@components/ListFooter";
 import RowActionsMenu from "@components/RowActionsMenu";
-import { useIsMobile } from "@hooks/useIsMobile";
 
 import { useCsvExport } from "@hooks/useCsvExport";
 import { listaEstados } from "@copy/common";
@@ -45,6 +44,7 @@ const ListaModelos = () => {
     fetchExportRows,
     setPage,
     setFilters,
+    clearFilters,
     params: { filters, page },
   } = useGetModelos(PAGE_LIMIT);
 
@@ -55,12 +55,16 @@ const ListaModelos = () => {
     entidadLabel: "modelos",
   });
 
-  const showPagination = data.total > PAGE_LIMIT;
-
-  const isMobile = useIsMobile();
   const [, navigate] = useLocation();
   const { openDeleteModal } = useDeleteModelo(refetchModelos);
-  const ListWrapper = isMobile ? Fragment : Card;
+
+  // "Limpiar filtros" (vacío con filtros) también remonta el formulario de filtros:
+  // si no, los campos conservarían los valores viejos.
+  const [filtrosKey, setFiltrosKey] = useState(0);
+  const handleClearFilters = () => {
+    clearFilters();
+    setFiltrosKey((key) => key + 1);
+  };
 
   const getActions = (item) => (
     <RowActionsMenu
@@ -68,13 +72,13 @@ const ListaModelos = () => {
       actions={[
         {
           label: "Editar",
-          color: "blue",
           icon: <IconEdit size={18} />,
           onClick: () => navigate(`/modelos/${item.id}/editar`),
         },
         {
           label: "Eliminar",
           color: "red",
+          dividerBefore: true,
           icon: <IconTrash size={18} />,
           onClick: () => openDeleteModal(item),
         },
@@ -95,9 +99,13 @@ const ListaModelos = () => {
         exportDisabled={isLoading || isError}
       />
 
-      <ListaModelosFiltros onFiltersChange={setFilters} resultsCount={data.total} />
+      <ListaModelosFiltros
+        key={filtrosKey}
+        onFiltersChange={setFilters}
+        resultsCount={data.total}
+      />
 
-      <ListWrapper>
+      <ListContainer>
         <ResponsiveList
           items={data.results}
           getActions={getActions}
@@ -117,37 +125,21 @@ const ListaModelos = () => {
             show: data.total === 0 && Object.keys(filters).length > 0,
             title: ESTADOS_LISTA.sinResultadosTitulo,
             description: ESTADOS_LISTA.sinResultadosDescripcion,
+            onClick: handleClearFilters,
           }}
         >
-          <ListaModelosTabla items={data.results} onRefresh={refetchModelos} />
+          <ListaModelosTabla items={data.results} getActions={getActions} />
         </ResponsiveList>
-      </ListWrapper>
+      </ListContainer>
 
-      {isMobile ? (
-        <ResultsCounter
-          amount={data.total}
-          limit={PAGE_LIMIT}
-          currentPage={page}
-          isLoading={isLoading}
-          onRefresh={refetchModelos}
-          onPageChange={setPage}
-          totalPages={Math.ceil(data.total / PAGE_LIMIT) || 1}
-        />
-      ) : (
-        <Flex align="center">
-          <Pagination
-            value={page}
-            onChange={setPage}
-            total={Math.ceil(data.total / PAGE_LIMIT) || 1}
-            disabled={!showPagination}
-          />
-          <Text c="dimmed" ml="auto">
-            {data.total > 0
-              ? `Mostrando ${(page - 1) * PAGE_LIMIT + 1} - ${Math.min(page * PAGE_LIMIT, data.total)} de ${data.total} resultados`
-              : "0 resultados"}
-          </Text>
-        </Flex>
-      )}
+      <ListFooter
+        total={data.total}
+        page={page}
+        pageSize={PAGE_LIMIT}
+        onPageChange={setPage}
+        onRefresh={refetchModelos}
+        isLoading={isLoading}
+      />
     </PageContainer>
   );
 };

@@ -9,12 +9,12 @@ import {
 } from "@mantine/core";
 
 import { EMPTY } from "@domain/format";
-import { timeFromNow, toLocalDate } from "@utils/dates";
 import { RowActionsMenu } from "@components";
 import { API_URLS } from "@constants/apiUrls";
 import { rolBadge } from "@domain/roles";
 import { useUsuarioRowActions } from "../hooks/useUsuarioRowActions";
 import { nombreCompleto } from "@domain/usuario";
+import { etiquetaSeleccion, fechaRegistro } from "../usuarioRowHelpers";
 
 const ListaUsuariosTabla = ({
   items = [],
@@ -23,7 +23,7 @@ const ListaUsuariosTabla = ({
   onToggleAll,
   onRefresh,
 }) => {
-  const { getActions, isSelf, isManageable } = useUsuarioRowActions(onRefresh);
+  const { getActions, verDetalle, isSelf, isManageable } = useUsuarioRowActions(onRefresh);
 
   // "Seleccionar todos" ignora la propia fila (no seleccionable): si no se
   // excluyera acá, el checkbox de cabecera nunca llegaría a `checked` con el
@@ -50,7 +50,7 @@ const ListaUsuariosTabla = ({
           <Table.Th>Rol</Table.Th>
           <Table.Th>Sucursal</Table.Th>
           <Table.Th>Fecha de registro</Table.Th>
-          <Table.Th>Acciones</Table.Th>
+          <Table.Th w={100}>Acciones</Table.Th>
         </Table.Tr>
       </Table.Thead>
 
@@ -60,25 +60,34 @@ const ListaUsuariosTabla = ({
 
           const email = item.email || "Sin email";
           const sucursal = item.sucursal?.nombre || "Sin sucursal";
-          const fechaRegistro = item.fechaCreacion || item.createdAt || item.fecha;
+          const registro = fechaRegistro(item);
           const authorities = item.authorities || [];
           const self = isSelf(item);
           const manageable = isManageable(item);
 
           return (
+            // Misma fila clickable que `ListaViajesTabla`; el checkbox y el
+            // menú frenan la propagación.
             <Table.Tr
               key={item.id}
+              onClick={() => verDetalle(item)}
+              onKeyDown={(event) => {
+                // Enter/Espacio sobre el checkbox o el menú no abren el detalle.
+                if (event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  verDetalle(item);
+                }
+              }}
+              tabIndex={0}
+              role="button"
+              aria-label={`Ver detalle del usuario ${fullName}`}
+              style={{ cursor: "pointer" }}
               bg={selectedIds.has(item.id) ? "var(--mantine-color-blue-light)" : undefined}
             >
-              <Table.Td>
+              <Table.Td onClick={(event) => event.stopPropagation()}>
                 <Checkbox
-                  aria-label={
-                    self
-                      ? "No podés seleccionar tu propio usuario"
-                      : !manageable
-                        ? `No podés seleccionar a ${item.username}`
-                        : `Seleccionar usuario ${item.username}`
-                  }
+                  aria-label={etiquetaSeleccion(item, { self, manageable })}
                   checked={selectedIds.has(item.id)}
                   disabled={self || !manageable}
                   onChange={() => onToggle(item.id)}
@@ -87,20 +96,18 @@ const ListaUsuariosTabla = ({
 
               <Table.Td>
                 <Group gap="sm">
-                  {item.profile ? (
-                    <Avatar
-                      src={`/api${API_URLS.FILES_URL}/${item.profile}`}
-                      name={fullName}
-                      radius="xl"
-                    />
-                  ) : (
-                    <Avatar name={fullName} color="initials" radius="xl" />
-                  )}
+                  <Avatar
+                    src={item.profile ? `/api${API_URLS.FILES_URL}/${item.profile}` : undefined}
+                    name={fullName}
+                    color="initials"
+                    size="sm"
+                    radius="xl"
+                  />
                   <Stack gap={0}>
-                    <Text size="sm" fw={500}>
+                    <Text size="sm" fw={600}>
                       {fullName}
                     </Text>
-                    <Text size="xs" c="dimmed">
+                    <Text size="xs" fw={600}>
                       @{item.username}
                     </Text>
                   </Stack>
@@ -129,11 +136,11 @@ const ListaUsuariosTabla = ({
               </Table.Td>
 
               <Table.Td>
-                {fechaRegistro ? (
+                {registro ? (
                   <Stack gap="0">
-                    <Text size="sm">{toLocalDate(fechaRegistro)}</Text>
-                    <Text size="xs" fw="bold">
-                      {timeFromNow(fechaRegistro)}
+                    <Text size="sm">{registro.fecha}</Text>
+                    <Text size="xs" fw={600}>
+                      {registro.relativa}
                     </Text>
                   </Stack>
                 ) : (
@@ -143,7 +150,7 @@ const ListaUsuariosTabla = ({
                 )}
               </Table.Td>
 
-              <Table.Td>
+              <Table.Td onClick={(event) => event.stopPropagation()}>
                 <RowActionsMenu actions={getActions(item)} ariaLabel={`Acciones de ${fullName}`} />
               </Table.Td>
             </Table.Tr>

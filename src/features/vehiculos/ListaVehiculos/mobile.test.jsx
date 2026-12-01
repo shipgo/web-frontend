@@ -47,6 +47,28 @@ describe("ListaVehiculos en mobile", () => {
     expect(screen.getByRole("button", { name: /Filtros/ })).toBeInTheDocument();
   });
 
+  it('ofrece "Actualizar" al pie', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ListaVehiculos />);
+    await screen.findByText("AB123CD");
+
+    await user.click(screen.getByRole("button", { name: /Actualizar/ }));
+
+    expect(vehiculoApi.get).toHaveBeenCalledTimes(2);
+  });
+
+  it("el menú de la tarjeta es una lista plana con las cuatro acciones", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ListaVehiculos />);
+
+    await user.click(await screen.findByRole("button", { name: "Acciones de AB123CD" }));
+
+    for (const nombre of ["Ver detalles", "Editar", "Historial de mantenimiento", "Eliminar"]) {
+      expect(await screen.findByRole("button", { name: nombre })).toBeInTheDocument();
+    }
+    expect(screen.queryByText("Opciones")).not.toBeInTheDocument();
+  });
+
   it("seleccionar una tarjeta muestra el banner de selección", async () => {
     const user = userEvent.setup();
     renderWithProviders(<ListaVehiculos />);

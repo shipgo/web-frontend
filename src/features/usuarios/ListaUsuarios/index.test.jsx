@@ -153,3 +153,62 @@ describe('ListaUsuarios — la selección masiva nunca incluye al propio usuario
     expect(usuarioApi.delete).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ListaUsuarios — fila clickable, filtros y pie', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useAuthStore.setState({ user: { id: 1, username: 'yo', authorities: ['ROLE_SUPERUSER'] } });
+    usuarioApi.get.mockResolvedValue({ content: [OTRO], totalElements: 1, totalPages: 1 });
+  });
+
+  it('click, Enter o Espacio en la fila abren el detalle', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ListaUsuarios />);
+    const fila = await screen.findByRole('button', { name: 'Ver detalle del usuario Otra Persona' });
+
+    await user.click(screen.getByText('otra@shipgo.com'));
+    expect(window.location.pathname).toBe('/usuarios/2');
+
+    for (const tecla of ['{Enter}', ' ']) {
+      window.history.pushState({}, '', '/');
+      fila.focus();
+      await user.keyboard(tecla);
+      expect(window.location.pathname).toBe('/usuarios/2');
+    }
+  });
+
+  it('el checkbox y el menú de la fila no abren el detalle', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ListaUsuarios />);
+    const checkbox = await screen.findByRole('checkbox', { name: 'Seleccionar usuario otra' });
+
+    await user.click(checkbox);
+    checkbox.focus();
+    await user.keyboard(' ');
+    await user.click(screen.getByRole('button', { name: 'Acciones de Otra Persona' }));
+    expect(await screen.findByText('Ver detalles')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('"Limpiar filtros" vacía los campos y vuelve a pedir sin filtros', async () => {
+    usuarioApi.get.mockImplementation(async ({ nombre }) =>
+      nombre ? { content: [], totalElements: 0 } : { content: [OTRO], totalElements: 1 },
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ListaUsuarios />);
+    await screen.findByText('Otra Persona');
+
+    await user.type(screen.getByLabelText('Nombre'), 'zzz');
+    await user.click(await screen.findByRole('button', { name: 'Limpiar filtros' }, { timeout: 3000 }));
+
+    expect(await screen.findByText('Otra Persona')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre')).toHaveValue('');
+    expect(usuarioApi.get.mock.lastCall[0]).not.toHaveProperty('nombre');
+  });
+
+  it('muestra el contador de resultados', async () => {
+    renderWithProviders(<ListaUsuarios />);
+
+    expect(await screen.findByText('Mostrando 1 - 1 de 1 resultados')).toBeInTheDocument();
+  });
+});

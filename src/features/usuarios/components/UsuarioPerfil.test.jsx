@@ -17,9 +17,9 @@ describe("UsuarioPerfil — usuario sin datos personales (SHG-FE-133)", () => {
     const { container } = renderWithProviders(<UsuarioPerfil usuario={usuario} />);
 
     expect(container.textContent).not.toMatch(/undefined|null/);
-    expect(screen.getByRole("heading", { level: 2, name: "nico@x.com" })).toBeInTheDocument();
-    // Nombre completo, documento, sexo, nacimiento, teléfono, calle, localidad, provincia, sucursal.
-    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(8);
+    expect(screen.getByRole("heading", { level: 3, name: "nico@x.com" })).toBeInTheDocument();
+    // Teléfono, sucursal, nombre completo, documento, DNI, sexo, nacimiento, calle, localidad, provincia.
+    expect(screen.getAllByText("—").length).toBe(10);
   });
 
   it("el avatar usa la inicial del username", () => {

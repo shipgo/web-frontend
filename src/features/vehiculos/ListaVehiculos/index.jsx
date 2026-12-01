@@ -1,13 +1,12 @@
-import { Fragment, useEffect } from "react";
-import { Card, Flex, Pagination, Text } from "@mantine/core";
+import { useEffect, useState } from "react";
 import { useSet } from "@mantine/hooks";
 
 import PageContainer from "@components/PageContainer";
-import ResultsCounter from "@components/ResultsCounter";
+import ListContainer from "@components/ListContainer";
+import ListFooter from "@components/ListFooter";
 import SelectionBanner from "@components/SelectionBanner";
 
 import { vehiculoApi } from "@api";
-import { useIsMobile } from "@hooks/useIsMobile";
 import { useBulkDelete } from "@hooks/useBulkDelete";
 import { useCsvExport } from "@hooks/useCsvExport";
 import { useExportSelectedCsv } from "@hooks/useExportSelectedCsv";
@@ -34,8 +33,17 @@ const ListaVehiculos = () => {
     fetchExportRows,
     setPage,
     setFilters,
+    clearFilters,
     params: { filters, page },
   } = useGetVehiculos(PAGE_LIMIT);
+
+  // Remontar los filtros: su form es interno y, sin esto, los campos conservarían los
+  // valores viejos y su debounce los volvería a aplicar.
+  const [filtrosKey, setFiltrosKey] = useState(0);
+  const handleClearFilters = () => {
+    clearFilters();
+    setFiltrosKey((k) => k + 1);
+  };
 
   const { exportar, isExporting } = useCsvExport({
     fetchRows: fetchExportRows,
@@ -76,10 +84,6 @@ const ListaVehiculos = () => {
     }
   };
 
-  const showPagination = data.total > PAGE_LIMIT;
-  const isMobile = useIsMobile();
-  const Wrapper = isMobile ? Fragment : Card;
-
   return (
     <PageContainer>
       <ListaVehiculosHeader
@@ -88,7 +92,12 @@ const ListaVehiculos = () => {
         exportDisabled={isLoading || isError}
       />
 
-      <ListaVehiculosFiltros onFiltersChange={setFilters} disabled={isLoading} />
+      <ListaVehiculosFiltros
+        key={filtrosKey}
+        onFiltersChange={setFilters}
+        disabled={isLoading}
+        resultsCount={data.total}
+      />
 
       <SelectionBanner
         count={selectedIds.size}
@@ -99,7 +108,7 @@ const ListaVehiculos = () => {
         onDelete={() => confirmBulkDelete((data.results ?? []).filter((item) => selectedIds.has(item.id)))}
       />
 
-      <Wrapper>
+      <ListContainer>
         <ListaVehiculosCards
           items={data.results}
           selectedIds={selectedIds}
@@ -120,6 +129,7 @@ const ListaVehiculos = () => {
             show: data.total === 0 && Object.keys(filters).length > 0,
             title: ESTADOS_LISTA.sinResultadosTitulo,
             description: ESTADOS_LISTA.sinResultadosDescripcion,
+            onClick: handleClearFilters,
           }}
         >
           <ListaVehiculosTabla
@@ -130,32 +140,16 @@ const ListaVehiculos = () => {
             onRefresh={refetchVehiculos}
           />
         </ListaVehiculosCards>
-      </Wrapper>
+      </ListContainer>
 
-      {isMobile ? (
-        <ResultsCounter
-          amount={data.total}
-          isLoading={isLoading}
-          limit={PAGE_LIMIT}
-          currentPage={page}
-          onPageChange={setPage}
-          totalPages={Math.ceil(data.total / PAGE_LIMIT) || 1}
-        />
-      ) : (
-      <Flex align="center">
-        <Pagination
-          value={page}
-          onChange={setPage}
-          total={Math.ceil(data.total / PAGE_LIMIT) || 1}
-          disabled={!showPagination}
-        />
-        <Text c="dimmed" ml="auto">
-          {data.total > 0
-            ? `Mostrando ${(page - 1) * PAGE_LIMIT + 1} - ${Math.min(page * PAGE_LIMIT, data.total)} de ${data.total} resultados`
-            : "0 resultados"}
-        </Text>
-      </Flex>
-      )}
+      <ListFooter
+        total={data.total}
+        page={page}
+        pageSize={PAGE_LIMIT}
+        onPageChange={setPage}
+        onRefresh={refetchVehiculos}
+        isLoading={isLoading}
+      />
     </PageContainer>
   );
 };

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { renderWithProviders } from "../../../test/renderWithProviders";
@@ -48,6 +48,7 @@ describe("ListaMantenimientos en mobile", () => {
     expect(screen.getByText("AB123CD")).toBeInTheDocument();
     expect(screen.getByText("Cambio de aceite")).toBeInTheDocument();
     expect(screen.getByText("Sucursal Centro")).toBeInTheDocument();
+    expect(screen.getByText("Toyota Hilux")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
@@ -69,5 +70,28 @@ describe("ListaMantenimientos en mobile", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /Filtros/ }));
     expect(await screen.findByLabelText("Mecánico")).toBeInTheDocument();
+  });
+
+  it("tocar la tarjeta abre el detalle y el checkbox no", async () => {
+    renderWithProviders(<ListaMantenimientos />);
+    await screen.findByTestId("list-card");
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Seleccionar AB123CD" }));
+    expect(window.location.pathname).toBe("/");
+
+    await userEvent.click(screen.getByText("Toyota Hilux"));
+    expect(window.location.pathname).toBe("/mantenimientos/1");
+  });
+
+  it("'Limpiar' de la hoja vacía también la patente que llegó por URL", async () => {
+    renderWithProviders(<ListaMantenimientos />, { route: "/mantenimientos?patente=AB123CD" });
+    await screen.findByTestId("list-card");
+
+    await userEvent.click(screen.getByRole("button", { name: /Filtros/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Limpiar" }));
+
+    await waitFor(() => expect(mantenimientoApi.get.mock.calls.at(-1)[0].patente).toBeUndefined());
+    expect(screen.getByLabelText("Patente", { selector: "input" })).toHaveValue("");
+    expect(window.location.search).toBe("");
   });
 });

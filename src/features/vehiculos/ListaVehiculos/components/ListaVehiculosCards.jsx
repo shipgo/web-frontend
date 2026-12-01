@@ -1,48 +1,16 @@
-import { useLocation } from 'wouter';
 import { Badge } from '@mantine/core';
-import { IconEdit, IconFileDescription, IconTool, IconTrash } from '@tabler/icons-react';
+import { IconTool } from '@tabler/icons-react';
 
 import { ListCard, ResponsiveList, RowActionsMenu } from '@components';
 import { estadoBadge } from '@domain/estados';
 import { mantenimientoEtiqueta } from '@features/vehiculos/utils/mantenimiento';
-import { useDeleteVehiculo } from '../hooks/useDeleteVehiculo';
+import { useVehiculoRowActions } from '../hooks/useVehiculoRowActions';
 
 /**
  * Lista responsive de vehículos: tarjetas en mobile, la tabla (children) en escritorio.
  */
 const ListaVehiculosCards = ({ items = [], selectedIds, onToggle, onRefresh, children, ...screenProps }) => {
-  const [, navigate] = useLocation();
-  const { confirmDelete } = useDeleteVehiculo(onRefresh);
-
-  const getActions = (vehiculo) => [
-    {
-      name: 'Detalles',
-      items: [
-        {
-          icon: <IconFileDescription size={18} />,
-          label: 'Ver detalles',
-          onClick: () => navigate(`~/vehiculos/${vehiculo.id}`),
-        },
-        {
-          icon: <IconTool size={18} />,
-          label: 'Historial de mantenimiento',
-          onClick: () => navigate(`~/mantenimientos?patente=${encodeURIComponent(vehiculo.patente)}`),
-        },
-      ],
-    },
-    {
-      name: 'Opciones',
-      items: [
-        {
-          icon: <IconEdit size={18} />,
-          label: 'Editar',
-          color: 'blue',
-          onClick: () => navigate(`~/vehiculos/${vehiculo.id}/editar`),
-        },
-        { icon: <IconTrash size={18} />, label: 'Eliminar', color: 'red', onClick: () => confirmDelete(vehiculo) },
-      ],
-    },
-  ];
+  const { getActions, verDetalle } = useVehiculoRowActions(onRefresh);
 
   return (
     <ResponsiveList
@@ -53,7 +21,6 @@ const ListaVehiculosCards = ({ items = [], selectedIds, onToggle, onRefresh, chi
         <RowActionsMenu
           actions={getActions(vehiculo)}
           ariaLabel={`Acciones de ${vehiculo.patente || 'vehículo'}`}
-          width={220}
         />
       )}
       renderCard={(vehiculo, { selected, onToggle: toggle, actions }) => {
@@ -92,7 +59,7 @@ const ListaVehiculosCards = ({ items = [], selectedIds, onToggle, onRefresh, chi
             onToggle={toggle}
             selectLabel={`Seleccionar vehículo ${patente}`}
             actions={actions}
-            onClick={() => navigate(`~/vehiculos/${vehiculo.id}`)}
+            onClick={() => verDetalle(vehiculo)}
           />
         );
       }}

@@ -99,6 +99,38 @@ describe("ListaVehiculosTabla", () => {
     expect(mockNavigate).toHaveBeenCalledWith("~/mantenimientos?patente=AB123CD");
   });
 
+  it("el menú de fila es plano: Ver detalles, Editar, Historial de mantenimiento y Eliminar", async () => {
+    const user = userEvent.setup();
+    renderTabla();
+
+    await user.click(screen.getByRole("button", { name: /acciones de ab123cd/i }));
+    const items = await screen.findAllByRole("menuitem", { hidden: true });
+
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Ver detalles",
+      "Editar",
+      "Historial de mantenimiento",
+      "Eliminar",
+    ]);
+    expect(screen.queryByText("Opciones")).not.toBeInTheDocument();
+
+    await user.click(items[1]);
+    expect(mockNavigate).toHaveBeenCalledWith("~/vehiculos/1/editar");
+  });
+
+  it("los checkboxes tienen etiqueta accesible", () => {
+    renderTabla();
+
+    expect(screen.getByRole("checkbox", { name: "Seleccionar todos los vehículos" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Seleccionar vehículo AB123CD" })).toBeInTheDocument();
+  });
+
+  it("muestra el estado con la etiqueta del dominio", () => {
+    renderTabla({ items: [{ ...VEHICULO, estado: "asignado_a_viaje" }] });
+
+    expect(screen.getByText("Asignado a viaje")).toBeInTheDocument();
+  });
+
   it("muestra el año de compra, no una fecha 1969", () => {
     renderTabla();
 
