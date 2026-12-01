@@ -310,6 +310,7 @@ const DetalleEnvio = () => {
       )}
 
       <DetailSections
+        titleOrder={3}
         sections={[
           {
             value: "ubicacion",

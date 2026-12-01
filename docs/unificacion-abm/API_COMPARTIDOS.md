@@ -12,7 +12,7 @@
 - **DetailSummaryCard** `{title, badge?, subtitle?, avatar?: {src, initials, alt}, items?: [{label, value, wide?}], children?}`.
   `badge`: objeto o array `{label, color?, textColor?}`. `wide` ocupa la fila entera sólo en mobile. Sin acciones (van
   en el encabezado).
-- **DetailSections** `{sections: [{value, title, subtitle?, icon?, items?: [{icon, label, value}], children?}], defaultValue?}`.
+- **DetailSections** `{sections: [{value, title, subtitle?, icon?, items?: [{icon, label, value}], children?}], defaultValue?, titleOrder?}`. `titleOrder` (default 4) es el nivel de heading del título en escritorio; usar 3 si no hay tarjeta resumen (Envíos).
   Secciones e items falsy se omiten. Escritorio: tarjetas en 3 columnas; mobile: acordeón con la primera abierta (nombre
   accesible = `title`). Íconos: 24 en la sección, 16 en el item.
 - **InfoItem** `{label, value?, icon?}`: "—" con `null`, `undefined` o `''`; el 0 se muestra.

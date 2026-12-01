@@ -248,7 +248,13 @@ const assertLogoContrast = async (page, routeLabel) => {
       const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
       return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
     };
-    const logo = document.querySelector('[role="img"][aria-label^="ShipGo"]');
+    // El shell tiene dos logos (header mobile y navbar de escritorio): el que
+    // no aplica al ancho actual mide 0x0, así que se toma el primero visible.
+    const logos = [...document.querySelectorAll('[role="img"][aria-label^="ShipGo"]')];
+    const logo = logos.find((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    }) ?? logos[0];
     if (!logo) return { error: 'no se encontró el logo (role=img, aria-label="ShipGo…")' };
     const cs = getComputedStyle(logo);
     // Sin máscara cargada el logo no se vería aunque el color "mida" bien.
