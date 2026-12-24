@@ -237,6 +237,20 @@ describe("DetalleEnvio", () => {
     expect(await screen.findByText("Viaje #77")).toBeInTheDocument();
   });
 
+  it("el enlace al viaje tiene href y se activa con teclado (FE-38)", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Route path="/envios/:id" component={DetalleEnvio} />, {
+      route: "/envios/9",
+    });
+    const enlace = await screen.findByRole("link", { name: "Viaje #77" });
+    expect(enlace).toHaveAttribute("href", "/viajes/77");
+
+    enlace.focus();
+    await user.keyboard("{Enter}");
+
+    expect(window.location.pathname).toBe("/viajes/77");
+  });
+
   it("muestra un mensaje cuando el envío no está asignado a un viaje", async () => {
     envioApi.getById.mockResolvedValue({ ...EXISTING_ENVIO, detalleRecorridos: [] });
 

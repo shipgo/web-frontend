@@ -24,6 +24,7 @@ const MapListadoViajes = () => {
       <Stack gap="xs" mb="md">
         <Select
           size="sm"
+          aria-label="Filtrar por sucursal"
           placeholder="Filtrar por sucursal"
           data={sucursales}
           value={sucursal}
@@ -34,6 +35,7 @@ const MapListadoViajes = () => {
           size="sm"
           radius="xl"
           variant="filled"
+          aria-label="Buscar por patente o chofer"
           placeholder="Buscar por patente o chofer"
           value={search}
           onChange={(e) => setSearch(e.currentTarget.value)}

@@ -1,4 +1,4 @@
-import { Badge, Flex, Group, Stack, Text, ThemeIcon } from "@mantine/core";
+import { ActionIcon, Badge, Flex, Group, Stack, Text } from "@mantine/core";
 import { IconBuildingStore, IconMapPin, IconTrash } from "@tabler/icons-react";
 
 import { formatPeso } from "@domain/format";
@@ -37,16 +37,15 @@ const ItemPaquete = ({ item, onRemove, isIncludedInTrip = false }) => {
       </Text>
 
       {onRemove && (
-        <ThemeIcon
+        <ActionIcon
           color="red"
           size={isMobile ? 44 : undefined}
           aria-label="Quitar envío"
           variant="transparent"
-          style={{ cursor: "pointer" }}
           onClick={onRemove}
         >
           <IconTrash />
-        </ThemeIcon>
+        </ActionIcon>
       )}
     </>
   );

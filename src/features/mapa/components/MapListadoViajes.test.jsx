@@ -141,3 +141,52 @@ describe('MapListadoViajes', () => {
     expect(screen.getByText('Sin viajes para los filtros seleccionados')).toBeInTheDocument();
   });
 });
+
+describe('MapListadoViajes — teclado y nombres (FE-38)', () => {
+  const setSelectedViajeId = vi.fn();
+
+  beforeEach(() => {
+    setSelectedViajeId.mockReset();
+    mockUseViajesConUbicacion.mockReturnValue({ viajes: [viajeBase()], isLoading: false });
+    mockUseSelectedViaje.mockReturnValue({
+      selectedViajeId: null,
+      setSelectedViajeId,
+      selectedSucursal: 'todas',
+      setSelectedSucursal: vi.fn(),
+    });
+  });
+
+  it('el filtro y el buscador tienen nombre accesible', () => {
+    renderWithProviders(<MapListadoViajes />);
+
+    expect(screen.getByRole('combobox', { name: 'Filtrar por sucursal' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Buscar por patente o chofer' })).toBeInTheDocument();
+  });
+
+  it('el viaje se elige con Enter o Espacio, y el click en la fila sigue eligiendo una vez', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<MapListadoViajes />);
+    const boton = screen.getByRole('button', { name: 'AB123CD' });
+
+    boton.focus();
+    await user.keyboard('{Enter}');
+    await user.keyboard(' ');
+    expect(setSelectedViajeId.mock.calls).toEqual([[1], [1]]);
+
+    setSelectedViajeId.mockClear();
+    await user.click(screen.getByText('Carlos Méndez'));
+    expect(setSelectedViajeId.mock.calls).toEqual([[1]]);
+  });
+
+  it('el botón de WhatsApp no elige el viaje', async () => {
+    const user = userEvent.setup();
+    window.open = vi.fn();
+    renderWithProviders(<MapListadoViajes />);
+
+    screen.getByRole('button', { name: /por WhatsApp/ }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(window.open).toHaveBeenCalledTimes(1);
+    expect(setSelectedViajeId).not.toHaveBeenCalled();
+  });
+});

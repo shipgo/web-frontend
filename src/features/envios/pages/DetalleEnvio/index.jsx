@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useLocation, useParams } from "wouter";
+import { Link, useLocation, useParams } from "wouter";
 import {
   ActionIcon,
   Alert,
@@ -447,7 +447,7 @@ const DetalleEnvio = () => {
               <Group justify="space-between" wrap="wrap">
                 <Box>
                   <Group gap="xs" mb={4}>
-                    <Anchor fw={600} onClick={() => navigate(`~/viajes/${viajeAsociado.id}`)}>
+                    <Anchor fw={600} component={Link} href={`~/viajes/${viajeAsociado.id}`}>
                       Viaje #{viajeAsociado.id}
                     </Anchor>
                     {/* `c={recorridoEstadoInfo.textColor}`: ver

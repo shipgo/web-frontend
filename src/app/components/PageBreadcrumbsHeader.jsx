@@ -1,6 +1,7 @@
 import { Link } from 'wouter';
 import {
   ActionIcon,
+  Anchor,
   Box,
   Breadcrumbs,
   Flex,
@@ -95,15 +96,17 @@ const PageBreadcrumbsHeader = ({
     <Flex align="flex-end" gap="xs">
       <Box>
         <Breadcrumbs separatorMargin="sm" separator={<Title order={3}>/</Title>}>
-          <Link href={entidadHref} asChild>
-            <Title
-              order={2}
-              style={{ cursor: 'pointer' }}
+          <Title order={2}>
+            <Anchor
+              component={Link}
+              href={entidadHref}
+              inherit
+              underline="never"
               c="var(--mantine-color-colorPalette-light-color)"
             >
               {entidad}
-            </Title>
-          </Link>
+            </Anchor>
+          </Title>
           <Title order={2}>{accion}</Title>
         </Breadcrumbs>
         {descripcionNode}
