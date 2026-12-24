@@ -10,6 +10,9 @@ import "./styles/reset.css";
 import "./styles/global.css";
 
 import App from "./app/App.jsx";
+import { reloadOnPreloadError } from "./app/utils/preloadError";
+
+reloadOnPreloadError();
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

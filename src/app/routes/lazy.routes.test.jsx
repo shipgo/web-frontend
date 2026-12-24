@@ -28,16 +28,16 @@ const renderEn = (Routes, path) =>
 
 describe('rutas con carga diferida por página', () => {
   it.each([
-    [EnviosRoutes, '/', 'Lista de envíos'],
-    [EnviosRoutes, '/crear', 'Crear envío'],
-    [EnviosRoutes, '/editar/5', 'Editar envío'],
-    [EnviosRoutes, '/5/etiqueta', 'Etiqueta'],
-    [EnviosRoutes, '/5', 'Detalle de envío'],
-    [ViajesRoutes, '/', 'Lista de viajes'],
-    [ViajesRoutes, '/crear', 'Crear viaje'],
-    [ViajesRoutes, '/5/editar', 'Editar viaje'],
-    [ViajesRoutes, '/5', 'Detalle de viaje'],
-  ])('caso %#', async (Routes, path, texto) => {
+    ['/envios', EnviosRoutes, '/', 'Lista de envíos'],
+    ['/envios/crear', EnviosRoutes, '/crear', 'Crear envío'],
+    ['/envios/editar/5', EnviosRoutes, '/editar/5', 'Editar envío'],
+    ['/envios/5/etiqueta', EnviosRoutes, '/5/etiqueta', 'Etiqueta'],
+    ['/envios/5', EnviosRoutes, '/5', 'Detalle de envío'],
+    ['/viajes', ViajesRoutes, '/', 'Lista de viajes'],
+    ['/viajes/crear', ViajesRoutes, '/crear', 'Crear viaje'],
+    ['/viajes/5/editar', ViajesRoutes, '/5/editar', 'Editar viaje'],
+    ['/viajes/5', ViajesRoutes, '/5', 'Detalle de viaje'],
+  ])('%s', async (_ruta, Routes, path, texto) => {
     renderEn(Routes, path);
     expect(await screen.findByText(texto)).toBeInTheDocument();
   });
