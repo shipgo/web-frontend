@@ -262,7 +262,7 @@ export async function run({ browser, logger }) {
       await filas.first().waitFor({ timeout: 15_000 });
 
       const headers = await page.locator("table thead th").allInnerTexts();
-      const columnasEsperadas = ["Código", "Remitente", "Destino", "Fecha de creación", "Estado", "Acciones"];
+      const columnasEsperadas = ["Código", "Destinatario", "Destino", "Fecha de creación", "Estado", "Acciones"];
       const faltantes = columnasEsperadas.filter((c) => !headers.some((h) => h.includes(c)));
       if (faltantes.length > 0) {
         throw new Error(`Faltan columnas en ListaEnvios: ${faltantes.join(", ")} (vino: ${headers.join(" | ")})`);

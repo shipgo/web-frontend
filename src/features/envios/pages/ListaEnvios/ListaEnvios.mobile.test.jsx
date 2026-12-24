@@ -42,14 +42,15 @@ describe('ListaEnvios en mobile', () => {
     envioApi.get.mockResolvedValue({ content: [ENVIO], totalElements: 1, totalPages: 1 });
   });
 
-  it('muestra tarjetas en vez de tabla, con código, remitente → destino y fecha', async () => {
+  it('muestra tarjetas en vez de tabla, con código, destinatario → destino y fecha', async () => {
     renderWithProviders(<ListaEnvios />);
 
     const card = await screen.findByTestId('list-card');
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(within(card).getByText('SHG-DEV-0001')).toBeInTheDocument();
     expect(within(card).getByText('En sucursal')).toBeInTheDocument();
-    expect(within(card).getByText(/Juan García → Av\. Colón 1234, Córdoba/)).toBeInTheDocument();
+    // FE-08: nombre y apellido son del destinatario; la tarjeta no lo presenta como remitente.
+    expect(within(card).getByText(/Para Juan García → Av\. Colón 1234, Córdoba/)).toBeInTheDocument();
     expect(within(card).getByText('01/01/2026')).toBeInTheDocument();
     expect(within(card).getByRole('checkbox', { name: 'Seleccionar envío SHG-DEV-0001' })).toBeInTheDocument();
   });
@@ -82,6 +83,28 @@ describe('ListaEnvios en mobile', () => {
     await screen.findByTestId('list-card');
     await user.click(screen.getByRole('button', { name: 'Actualizar' }));
     await waitFor(() => expect(envioApi.get).toHaveBeenCalledTimes(2));
+  });
+
+  it('FE-09: la tarjeta de un retiro en sucursal muestra la sucursal, no un destino vacío', async () => {
+    envioApi.get.mockResolvedValue({
+      content: [
+        {
+          ...ENVIO,
+          id: 7,
+          codigoSeguimiento: 'SHG-DEV-0007',
+          tipoEntrega: 'sucursal',
+          destino: null,
+          sucursalEntrega: { id: 9, nombre: 'Centro' },
+        },
+      ],
+      totalElements: 1,
+      totalPages: 1,
+    });
+
+    renderWithProviders(<ListaEnvios />);
+
+    const card = await screen.findByTestId('list-card');
+    expect(within(card).getByText(/Para Juan García → Retiro en sucursal · Centro/)).toBeInTheDocument();
   });
 
   it('en escritorio sigue mostrando la tabla', async () => {

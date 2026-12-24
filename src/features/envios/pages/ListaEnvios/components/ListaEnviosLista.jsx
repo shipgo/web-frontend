@@ -5,6 +5,8 @@ import ListCard from '@components/ListCard';
 import RowActionsMenu from '@components/RowActionsMenu';
 import { estadoBadge } from '@domain/estados';
 import { toLocalDate } from '@utils/dates';
+import { formatDestinoEnvio } from '@features/envios/utils';
+import { TIPO_ENTREGA } from '@features/envios/constants';
 
 import { useDeleteEnvio } from '../hooks/useDeleteEnvio';
 import ListaEnviosTabla from './ListaEnviosTabla';
@@ -12,7 +14,7 @@ import { getActionsForRow, getFechaAlta } from './envioRowHelpers';
 
 /**
  * Lista de envíos responsive: la tabla de siempre en escritorio y una tarjeta
- * por envío en mobile (código + estado, remitente → destino, fecha de alta).
+ * por envío en mobile (código + estado, destinatario → destino, fecha de alta).
  * Las acciones por fila y la selección múltiple son las mismas en ambas vistas.
  */
 const ListaEnviosLista = ({
@@ -45,8 +47,13 @@ const ListaEnviosLista = ({
     const destino = envio.destino ?? {};
     const localidad = destino.localidad ?? {};
     const direccion = [destino.nombreCalle, destino.numeroCalle].filter(Boolean).join(' ');
-    const destinoTexto = [direccion, localidad.nombre].filter(Boolean).join(', ') || '-';
-    const remitente = `${envio.nombre ?? ''} ${envio.apellido ?? ''}`.trim() || '-';
+    // FE-09: un retiro en sucursal no trae `destino`; se muestra la sucursal.
+    const destinoTexto =
+      envio.tipoEntrega === TIPO_ENTREGA.SUCURSAL
+        ? formatDestinoEnvio(envio)
+        : [direccion, localidad.nombre].filter(Boolean).join(', ') || '-';
+    // FE-08: nombre y apellido son del destinatario (ver DetalleEnvio).
+    const destinatario = `${envio.nombre ?? ''} ${envio.apellido ?? ''}`.trim() || '-';
     const fechaAlta = getFechaAlta(envio);
 
     return (
@@ -54,7 +61,7 @@ const ListaEnviosLista = ({
         title={envio.codigoSeguimiento}
         mono
         badge={estadoBadge('envio', envio.estado)}
-        lines={[`${remitente} → ${destinoTexto}`]}
+        lines={[`Para ${destinatario} → ${destinoTexto}`]}
         footer={fechaAlta ? toLocalDate(fechaAlta) : undefined}
         actions={actions}
         selected={selected}

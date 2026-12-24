@@ -65,6 +65,8 @@ const EditarEnvioForm = ({ id, envio, categorias }) => {
       console.error("Error actualizando envío:", error);
 
       const message = applyApiError(form, error, {
+        // FE-17: igual que CrearEnvios, para marcar los campos `destino.*` en su input.
+        stripPrefix: "destino",
         fallbackMessage: REINTENTAR_MAS_TARDE,
       });
       // 409 (`editable: false`, `SHG-BE-112`: el envío cambió de estado con el form abierto):

@@ -1,4 +1,4 @@
-import { Box, Checkbox, Radio, useMantineColorScheme } from "@mantine/core";
+import { Box, Checkbox, Radio, useComputedColorScheme } from "@mantine/core";
 import { useHover } from "@mantine/hooks";
 
 const COLORS = {
@@ -22,7 +22,9 @@ const SelectableItemList = ({
   singleSelection = false,
 }) => {
   const { hovered, ref } = useHover();
-  const { colorScheme } = useMantineColorScheme();
+  // FE-15: `useComputedColorScheme` resuelve "auto" al esquema real del sistema
+  // (`useMantineColorScheme().colorScheme` devuelve "auto" y caía en los colores claros).
+  const colorScheme = useComputedColorScheme("light");
 
   const getBackgroundColor = () => {
     const colors = COLORS[colorScheme] ?? COLORS.light;

@@ -3,6 +3,8 @@ import { Avatar, Badge, Checkbox, Group, Stack, Table, Text } from '@mantine/cor
 import { timeFromNow, toLocalDate } from '@utils/dates';
 import { EnlaceFila, FilaClickable, RowActionsMenu } from '@components';
 import { estadoBadge } from '@domain/estados';
+import { formatDestinoEnvio } from '@features/envios/utils';
+import { TIPO_ENTREGA } from '@features/envios/constants';
 
 import { useDeleteEnvio } from '../hooks/useDeleteEnvio';
 import { getActionsForRow, getFechaAlta } from './envioRowHelpers';
@@ -28,7 +30,7 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
             />
           </Table.Th>
           <Table.Th>Código</Table.Th>
-          <Table.Th>Remitente</Table.Th>
+          <Table.Th>Destinatario</Table.Th>
           <Table.Th>Destino</Table.Th>
           <Table.Th>Fecha de creación</Table.Th>
           <Table.Th>Estado</Table.Th>
@@ -43,6 +45,9 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
           const localidad = destino.localidad ?? {};
           const provincia = localidad.provincia ?? {};
           const direccion = [destino.nombreCalle, destino.numeroCalle].filter(Boolean).join(' ');
+          // FE-09: un retiro en sucursal no trae `destino`; se muestra la sucursal.
+          const esRetiro = envio.tipoEntrega === TIPO_ENTREGA.SUCURSAL;
+          const localidadRetiro = envio.sucursalEntrega?.puntoEntrega?.localidad?.nombre;
           const fechaAlta = getFechaAlta(envio);
           const estadoInfo = estadoBadge('envio', estado);
 
@@ -79,12 +84,21 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
               </Table.Td>
 
               <Table.Td>
-                <Stack gap={0}>
-                  <Text size="sm">{direccion || '-'}</Text>
-                  <Text size="xs" fw={600}>
-                    {[localidad.nombre, provincia.nombre].filter(Boolean).join(', ') || '-'}
-                  </Text>
-                </Stack>
+                {esRetiro ? (
+                  <Stack gap={0}>
+                    <Text size="sm">{formatDestinoEnvio(envio)}</Text>
+                    {localidadRetiro && (
+                      <Text size="xs" fw={600}>{localidadRetiro}</Text>
+                    )}
+                  </Stack>
+                ) : (
+                  <Stack gap={0}>
+                    <Text size="sm">{direccion || '-'}</Text>
+                    <Text size="xs" fw={600}>
+                      {[localidad.nombre, provincia.nombre].filter(Boolean).join(', ') || '-'}
+                    </Text>
+                  </Stack>
+                )}
               </Table.Td>
 
               <Table.Td>
