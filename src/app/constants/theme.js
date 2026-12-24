@@ -15,10 +15,8 @@ import {
   Pagination,
   PasswordInput,
 } from "@mantine/core";
-import { DatePickerInput, DateTimePicker } from "@mantine/dates";
 
 import { COLOR_PALETTE } from "@constants/colorPalette";
-import { BarChart } from "@mantine/charts";
 
 export const THEME = createTheme({
   colors: { colorPalette: COLOR_PALETTE },
@@ -110,11 +108,14 @@ export const THEME = createTheme({
     //     size: "md",
     //   },
     // }),
-    BarChart: BarChart.extend({
+    // Objetos literales en vez de `X.extend(...)` (que sólo devuelve el objeto):
+    // importar `BarChart` o `@mantine/dates` acá mete recharts y los selectores
+    // de fecha en el chunk de entrada.
+    BarChart: {
       defaultProps: {
         barProps: { radius: 10 },
       },
-    }),
+    },
     Loader: Loader.extend({
       defaultProps: {
         type: "bars",
@@ -166,7 +167,7 @@ export const THEME = createTheme({
         withArrow: true,
       },
     }),
-    DateTimePicker: DateTimePicker.extend({
+    DateTimePicker: {
       styles: {
         label: {
           marginBlockEnd: "0.5rem",
@@ -176,8 +177,8 @@ export const THEME = createTheme({
         valueFormat: "DD/MM/YYYY",
         // size: "md",
       },
-    }),
-    DatePickerInput: DatePickerInput.extend({
+    },
+    DatePickerInput: {
       styles: {
         label: {
           marginBlockEnd: "0.5rem",
@@ -190,6 +191,6 @@ export const THEME = createTheme({
         // accesible (axe-core `button-name`, crítico — SHG-FE-041).
         clearButtonProps: { "aria-label": "Limpiar rango de fechas" },
       },
-    }),
+    },
   },
 });

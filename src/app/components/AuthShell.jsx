@@ -4,7 +4,7 @@ import { Anchor, Box, Flex, Group, Image, Stack, Text, Title } from '@mantine/co
 import BrandLogo from '@components/BrandLogo';
 import ThemeMenu from '@components/ThemeMenu';
 
-import background from '/src/assets/background.jpg';
+import background from '/src/assets/background.webp';
 
 import classes from './AuthShell.module.css';
 

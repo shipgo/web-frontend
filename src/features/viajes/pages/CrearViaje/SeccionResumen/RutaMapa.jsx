@@ -3,7 +3,7 @@ import { ThemeIcon, Tooltip } from "@mantine/core";
 import { IconBuilding } from "@tabler/icons-react";
 import { Layer, Marker, Source } from "react-map-gl/mapbox";
 
-import { Map } from "@components";
+import Map from "@components/Map";
 import MapAutoFit from "@components/MapAutoFit";
 import StopMarker from "@components/StopMarker";
 
