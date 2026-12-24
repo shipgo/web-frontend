@@ -1,5 +1,3 @@
-import { useEffect } from "react";
-
 import { Virtuoso } from "react-virtuoso";
 import { Center, Text } from "@mantine/core";
 
@@ -27,17 +25,6 @@ const ListaVehiculosDisponibles = ({
   } = useFormContext();
 
   const { pesoTotal } = useEnviosStats();
-
-  // Si cambian las fechas planificadas y el vehículo que ya estaba
-  // seleccionado deja de figurar entre los disponibles, se limpia la
-  // selección (evita postear un vehículo que ya no está libre en la ventana).
-  useEffect(() => {
-    if (!vehiculo || isFetching) return;
-    if (!vehiculos.some((v) => v.id === vehiculo.id)) {
-      setFieldValue("vehiculo", null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vehiculos]);
 
   // Disponibles primero y, debajo, los que están en mantenimiento (no seleccionables).
   const items = [...vehiculos, ...enMantenimiento];

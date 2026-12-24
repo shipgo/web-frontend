@@ -1,6 +1,7 @@
 import Axios from "axios";
 import { API_URLS } from "@constants/apiUrls";
 import { isProtectedPath } from "@utils/protectedPaths";
+import { buildLoginRedirectTo } from "@utils/redirect";
 import { isConnectionError } from "@utils/connectionError";
 import { CSV_MAX_ROWS } from "@utils/csv";
 import { EMPRESA_REQUERIDA_EVENT, esEmpresaRequerida } from "@domain/empresa";
@@ -104,7 +105,12 @@ restclient.interceptors.response.use(
           !isConnectionError(refreshError) &&
           isProtectedPath(window.location.pathname)
         ) {
-          window.location.href = "/login";
+          // Conserva la pantalla actual para volver tras loguear. El `~` que
+          // antepone `buildLoginRedirectTo` es sólo para el router.
+          const { pathname, search } = window.location;
+          window.location.href = buildLoginRedirectTo(
+            `${pathname}${search}`,
+          ).replace(/^~/, "");
         }
 
         return Promise.reject(refreshError);

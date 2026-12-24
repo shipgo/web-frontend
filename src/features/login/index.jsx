@@ -18,12 +18,11 @@ import {
   Switch,
   Anchor,
   Divider,
-  FocusTrap,
 } from "@mantine/core";
 import AuthShell from "@components/AuthShell";
 
 import { useAuthStore } from "@stores/auth.store";
-import { getRateLimitMessage } from "@domain/apiError";
+import { getRateLimitMessage, parseApiError } from "@domain/apiError";
 import { landingPathFor } from "@domain/roles";
 import { resolvePostLoginRedirect } from "@utils/redirect";
 import { useCaptcha } from "@hooks/useCaptcha";
@@ -34,6 +33,8 @@ import { LOGIN_VARIANTS } from "./constants/copy";
 
 const LOCAL_STORAGE_KEY = "shipgo_stored_user";
 const DEFAULT_FORM_VALUES = { username: "", password: "", remember: false };
+const NO_RESPONSE_MESSAGE =
+  "No pudimos conectar con el servidor. Revisá tu conexión e intentá otra vez.";
 
 /**
  * @param {Object} props
@@ -135,11 +136,22 @@ const LoginPage = ({ variant = "operator" }) => {
         return;
       }
 
+      // Sólo un 401 habla de las credenciales: con la red caída o un 5xx no hay
+      // que invitar a probar otra contraseña.
+      if (error?.response?.status !== 401) {
+        setFormError({
+          title: "No pudimos iniciar sesión",
+          message: parseApiError(error, {
+            fallbackMessage: NO_RESPONSE_MESSAGE,
+          }).message,
+        });
+        return;
+      }
+
       // El backend bloquea el login de un CUSTOMER hasta verificar el email y
       // devuelve un 401 con un mensaje explícito (SHG-BE-002) — mostrarlo tal cual.
-      const apiMessage = error?.response?.data?.message;
+      const apiMessage = error.response.data?.message;
       const isUnverified =
-        error?.response?.status === 401 &&
         typeof apiMessage === "string" &&
         apiMessage.toLowerCase().includes("verific");
 
@@ -195,29 +207,27 @@ const LoginPage = ({ variant = "operator" }) => {
           </Alert>
         ) : null}
 
-        <FocusTrap active>
-          <Stack gap="sm">
-            <TextInput
-              {...form.getInputProps("username")}
-              autoFocus
-              size="lg"
-              label="Usuario"
-              autoComplete="username"
-              disabled={loading}
-              key={form.key("username")}
-              placeholder="Ingresá tu usuario"
-            />
-            <PasswordInput
-              {...form.getInputProps("password")}
-              size="lg"
-              label="Contraseña"
-              autoComplete="current-password"
-              disabled={loading}
-              key={form.key("password")}
-              placeholder="Ingresá tu contraseña"
-            />
-          </Stack>
-        </FocusTrap>
+        <Stack gap="sm">
+          <TextInput
+            {...form.getInputProps("username")}
+            autoFocus
+            size="lg"
+            label="Usuario"
+            autoComplete="username"
+            disabled={loading}
+            key={form.key("username")}
+            placeholder="Ingresá tu usuario"
+          />
+          <PasswordInput
+            {...form.getInputProps("password")}
+            size="lg"
+            label="Contraseña"
+            autoComplete="current-password"
+            disabled={loading}
+            key={form.key("password")}
+            placeholder="Ingresá tu contraseña"
+          />
+        </Stack>
 
         <Group justify="space-between">
           <Switch

@@ -11,6 +11,7 @@ import RowActionsMenu from "@components/RowActionsMenu";
 import SelectionBanner from "@components/SelectionBanner";
 
 import { useIsMobile } from "@hooks/useIsMobile";
+import { usePaginaEnRango } from "@hooks/usePaginaEnRango";
 import { useBulkDelete } from "@hooks/useBulkDelete";
 import { useExportSelectedCsv } from "@hooks/useExportSelectedCsv";
 import { listaEstados } from "@copy/common";
@@ -68,6 +69,14 @@ const ListaSucursales = () => {
     setFilters,
     params: { filters, page },
   } = useGetSucursales(PAGE_LIMIT);
+
+  usePaginaEnRango({
+    total: data.total,
+    page,
+    pageSize: PAGE_LIMIT,
+    isLoading,
+    onPageChange: setPage,
+  });
 
   const selectedIds = useSet();
 

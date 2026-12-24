@@ -466,6 +466,26 @@ describe('ListFooter', () => {
     expect(screen.queryByRole('button', { name: '1' })).not.toBeInTheDocument();
     expect(screen.getByText('Mostrando 1–4 de 4')).toBeInTheDocument();
   });
+
+  it.each([false, true])(
+    'página fuera de rango: vuelve a la última con contenido (mobile %s)',
+    (esMobile) => {
+      mobile.value = esMobile;
+      const onPageChange = vi.fn();
+      renderWithProviders(<ListFooter total={10} page={2} onPageChange={onPageChange} />);
+      expect(onPageChange).toHaveBeenCalledWith(1);
+    },
+  );
+
+  it.each([
+    ['cargando', { total: 10, isLoading: true }],
+    ['sin total todavía', { total: undefined }],
+    ['sin resultados', { total: 0 }],
+  ])('%s: no cambia de página', (_, props) => {
+    const onPageChange = vi.fn();
+    renderWithProviders(<ListFooter {...props} page={2} onPageChange={onPageChange} />);
+    expect(onPageChange).not.toHaveBeenCalled();
+  });
 });
 
 describe('ListCard: selección, título y badges', () => {

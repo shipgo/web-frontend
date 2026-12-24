@@ -246,4 +246,39 @@ describe("LoginPage — captcha (SHG-FE-043)", () => {
 
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   });
+
+  it.each([
+    [
+      "error de red",
+      { isAxiosError: true, code: "ERR_NETWORK", message: "Network Error" },
+      "No pudimos conectar con el servidor. Revisá tu conexión e intentá otra vez.",
+    ],
+    [
+      "500",
+      { response: { status: 500, data: { statusCode: 500, message: "NPE" } } },
+      "Algo salió mal. Probá de nuevo en unos minutos.",
+    ],
+  ])("%s: no culpa a la contraseña", async (_, error, mensaje) => {
+    const user = userEvent.setup();
+    mockLogin.mockRejectedValue(error);
+    await submit(user);
+
+    const alerta = await screen.findByRole("alert");
+    expect(alerta).toHaveTextContent("No pudimos iniciar sesión");
+    expect(alerta).toHaveTextContent(mensaje);
+    expect(screen.queryByText(/usuario y\/o contraseña incorrectos/i)).not.toBeInTheDocument();
+  });
+
+  it("con Tab se sale de usuario y contraseña (sin trampa de foco)", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<LoginPage />);
+
+    expect(screen.getByLabelText("Usuario")).toHaveFocus();
+    await user.tab();
+    expect(screen.getByLabelText("Contraseña")).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("switch", { name: "Recordame" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("link", { name: "Olvidé mi contraseña" })).toHaveFocus();
+  });
 });

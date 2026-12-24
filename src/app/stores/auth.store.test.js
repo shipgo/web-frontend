@@ -310,4 +310,19 @@ describe("auth.store · login (SHG-FE-107)", () => {
     expect(seen).not.toContain(true);
     expect(useAuthStore.getState().isLoading).toBe(false);
   });
+
+  it("codifica usuario y contraseña: los caracteres especiales llegan intactos", async () => {
+    restclient.post.mockResolvedValueOnce({});
+    restclient.get.mockResolvedValueOnce({
+      data: { id: 1, authorities: [{ name: "ROLE_ADMIN" }] },
+    });
+
+    await useAuthStore
+      .getState()
+      .login({ username: "ana+ventas@mail.com", password: "a&b+c%d=e" });
+
+    const body = new URLSearchParams(restclient.post.mock.calls[0][1]);
+    expect(body.get("username")).toBe("ana+ventas@mail.com");
+    expect(body.get("password")).toBe("a&b+c%d=e");
+  });
 });

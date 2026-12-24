@@ -98,6 +98,53 @@ describe("ListadoVehiculos — buscador sin acentos (SHG-FE-139)", () => {
   });
 });
 
+describe("ListadoVehiculos — vehículo elegido", () => {
+  let form;
+  const HarnessElegido = () => {
+    form = useForm({ initialValues: { vehiculo: KANGOO, enviosIncluidos: new Map() } });
+    return (
+      <FormProvider form={form}>
+        <ListadoVehiculos />
+      </FormProvider>
+    );
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mobile.value = false;
+    mockDisponibles.mockReturnValue(consulta([KANGOO, HILUX]));
+    mockEnMantenimiento.mockReturnValue(consulta([]));
+  });
+
+  it("buscar otro texto no borra la selección", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<HarnessElegido />);
+
+    const buscador = screen.getByPlaceholderText("Buscá por patente o modelo...");
+    await user.type(buscador, "hilux");
+    await waitFor(() => expect(screen.queryByText(/AA111AA/)).not.toBeInTheDocument());
+    // Se vuelve a ver la Kangoo: para entonces ya corrieron los efectos del filtrado.
+    await user.clear(buscador);
+    expect(await screen.findByText(/AA111AA/)).toBeInTheDocument();
+
+    expect(form.values.vehiculo).toEqual(KANGOO);
+  });
+
+  it("si deja de venir entre los disponibles, se limpia (recién al terminar la carga)", async () => {
+    const user = userEvent.setup();
+    mockDisponibles.mockReturnValue(consulta([HILUX]));
+    mockEnMantenimiento.mockReturnValue({ ...consulta([]), isFetching: true });
+    renderWithProviders(<HarnessElegido />);
+
+    expect(form.values.vehiculo).toEqual(KANGOO);
+
+    // Termina la carga sin que cambie la lista de disponibles.
+    mockEnMantenimiento.mockReturnValue(consulta([]));
+    await user.type(screen.getByPlaceholderText("Buscá por patente o modelo..."), "h");
+    await waitFor(() => expect(form.values.vehiculo).toBeNull());
+  });
+});
+
 describe("ListadoVehiculos — alto de la tarjeta en mobile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
