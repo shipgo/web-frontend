@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { useSet } from '@mantine/hooks';
+import { useState } from 'react';
 
 import PageContainer from '@components/PageContainer';
 import ListContainer from '@components/ListContainer';
@@ -11,6 +10,7 @@ import { useAuthStore } from '@stores/auth.store';
 import { useBulkDelete } from '@hooks/useBulkDelete';
 import { useCsvExport } from '@hooks/useCsvExport';
 import { useExportSelectedCsv } from '@hooks/useExportSelectedCsv';
+import { useSeleccionFilas } from '@hooks/useSeleccionFilas';
 
 import ListaUsuariosHeader from './components/ListaUsuariosHeader';
 import ListaUsuariosFiltros from './components/ListaUsuariosFiltros';
@@ -58,11 +58,7 @@ const ListaUsuarios = () => {
     entidadLabel: 'usuarios',
   });
 
-  const selectedIds = useSet();
-
-  useEffect(() => {
-    selectedIds.clear();
-  }, [data.results]);
+  const { selectedIds, seleccionados, onToggle, onToggleAll, limpiar } = useSeleccionFilas(data.results, { isSelectable });
 
   const { exportarSeleccionados } = useExportSelectedCsv({
     columns: USUARIOS_CSV_COLUMNS,
@@ -77,20 +73,9 @@ const ListaUsuarios = () => {
     getLabel: (item) => nombreCompleto(item),
     onSettled: () => {
       refetch();
-      selectedIds.clear();
+      limpiar();
     },
   });
-
-  const onToggle = (id) => selectedIds.has(id) ? selectedIds.delete(id) : selectedIds.add(id);
-  const onToggleAll = () => {
-    // Excluye la propia fila: nunca es seleccionable (ver `isSelf` arriba).
-    const seleccionables = (data.results ?? []).filter(isSelectable);
-    if (seleccionables.length > 0 && seleccionables.every((i) => selectedIds.has(i.id))) {
-      seleccionables.forEach((i) => selectedIds.delete(i.id));
-    } else {
-      seleccionables.forEach((i) => selectedIds.add(i.id));
-    }
-  };
 
   return (
     <PageContainer>
@@ -112,13 +97,9 @@ const ListaUsuarios = () => {
         count={selectedIds.size}
         singular="usuario seleccionado"
         plural="usuarios seleccionados"
-        onClear={() => selectedIds.clear()}
+        onClear={limpiar}
         onExport={() => exportarSeleccionados(data.results, selectedIds)}
-        onDelete={() =>
-          confirmBulkDelete(
-            (data.results ?? []).filter((item) => selectedIds.has(item.id) && isSelectable(item)),
-          )
-        }
+        onDelete={() => confirmBulkDelete(seleccionados)}
       />
 
       <ListContainer>

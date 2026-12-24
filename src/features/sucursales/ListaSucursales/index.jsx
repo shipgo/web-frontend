@@ -1,7 +1,6 @@
-import { Fragment, useEffect } from "react";
+import { Fragment } from "react";
 import { useLocation } from "wouter";
 import { Card, Flex, Pagination, Text } from "@mantine/core";
-import { useSet } from "@mantine/hooks";
 
 import PageContainer from "@components/PageContainer";
 import ResponsiveList from "@components/ResponsiveList";
@@ -14,6 +13,7 @@ import { useIsMobile } from "@hooks/useIsMobile";
 import { usePaginaEnRango } from "@hooks/usePaginaEnRango";
 import { useBulkDelete } from "@hooks/useBulkDelete";
 import { useExportSelectedCsv } from "@hooks/useExportSelectedCsv";
+import { useSeleccionFilas } from "@hooks/useSeleccionFilas";
 import { listaEstados } from "@copy/common";
 
 import { sucursalApi } from "../api/sucursales.api";
@@ -78,11 +78,7 @@ const ListaSucursales = () => {
     onPageChange: setPage,
   });
 
-  const selectedIds = useSet();
-
-  useEffect(() => {
-    selectedIds.clear();
-  }, [data.results]);
+  const { selectedIds, seleccionados, onToggle, onToggleAll, limpiar } = useSeleccionFilas(data.results);
 
   const { exportarSeleccionados } = useExportSelectedCsv({
     columns: SUCURSALES_CSV_COLUMNS,
@@ -97,18 +93,9 @@ const ListaSucursales = () => {
     getLabel: (item) => item.nombre || "Sin nombre",
     onSettled: () => {
       refetchSucursales();
-      selectedIds.clear();
+      limpiar();
     },
   });
-
-  const onToggle = (id) => (selectedIds.has(id) ? selectedIds.delete(id) : selectedIds.add(id));
-  const onToggleAll = () => {
-    if (data.results?.every((i) => selectedIds.has(i.id))) {
-      data.results.forEach((i) => selectedIds.delete(i.id));
-    } else {
-      data.results?.forEach((i) => selectedIds.add(i.id));
-    }
-  };
 
   const showPagination = data.total > PAGE_LIMIT;
 
@@ -143,9 +130,9 @@ const ListaSucursales = () => {
         count={selectedIds.size}
         singular="sucursal seleccionada"
         plural="sucursales seleccionadas"
-        onClear={() => selectedIds.clear()}
+        onClear={limpiar}
         onExport={() => exportarSeleccionados(data.results, selectedIds)}
-        onDelete={() => confirmBulkDelete((data.results ?? []).filter((item) => selectedIds.has(item.id)))}
+        onDelete={() => confirmBulkDelete(seleccionados)}
       />
 
       <ListWrapper>
