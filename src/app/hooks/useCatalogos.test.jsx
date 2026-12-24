@@ -12,7 +12,7 @@ vi.mock("@api", () => ({
 }));
 
 import { localidadApi, marcaApi, provinciaApi } from "@api";
-import { catalogoKeys, useLocalidades, useMarcas, useProvincias } from "./useCatalogos";
+import { catalogoKeys, invalidarSucursales, useLocalidades, useMarcas, useProvincias } from "./useCatalogos";
 
 const crearCliente = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrapperDe = (client) =>
@@ -84,5 +84,16 @@ describe("useCatalogos", () => {
 
     const segundo = renderHook(() => useMarcas(), { wrapper });
     await waitFor(() => expect(segundo.result.current.opciones).toHaveLength(2));
+  });
+
+  it("invalidar sucursales alcanza también a las de retiro", () => {
+    const client = crearCliente();
+    client.setQueryData(catalogoKeys.sucursales, []);
+    client.setQueryData(catalogoKeys.sucursalesParaEntrega, []);
+
+    invalidarSucursales(client);
+
+    expect(client.getQueryState(catalogoKeys.sucursales).isInvalidated).toBe(true);
+    expect(client.getQueryState(catalogoKeys.sucursalesParaEntrega).isInvalidated).toBe(true);
   });
 });

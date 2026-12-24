@@ -133,10 +133,16 @@ const SeccionOrigen = ({ destinoBloqueado = false }) => {
         // No pudimos ubicar la provincia en el catálogo: se elige manualmente.
         form.setFieldValue("provinciaID", "");
         form.setFieldValue("localidadID", "");
+        pendingLocalidadMatch.current = null;
         return;
       }
 
       if (matchedProvincia.value === form.values.provinciaID) {
+        // Si el catálogo todavía no llegó, la que espera es la de esta selección.
+        pendingLocalidadMatch.current =
+          localidades.length === 0
+            ? { provinciaID: matchedProvincia.value, nombre: localidadName }
+            : null;
         const matchedLocalidad = matchByName(localidades, localidadName);
         form.setFieldValue("localidadID", matchedLocalidad?.value ?? "");
       } else {

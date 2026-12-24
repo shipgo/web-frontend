@@ -9,7 +9,7 @@ import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
 import { applyApiError } from "@domain/apiError";
 import { sucursalApi } from "@api";
 import { useQueryClient } from "@tanstack/react-query";
-import { catalogoKeys } from "@hooks/useCatalogos";
+import { invalidarSucursales } from "@hooks/useCatalogos";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
 import SucursalForm from "../components/SucursalForm";
 import { SUCURSAL_SCHEMA, SUCURSAL_INITIAL_VALUES } from "../constants/schema";
@@ -45,7 +45,7 @@ const CrearSucursal = () => {
         };
 
         await sucursalApi.save(payload);
-        queryClient.invalidateQueries({ queryKey: catalogoKeys.sucursales });
+        invalidarSucursales(queryClient);
 
         notifications.show({
           title: "Sucursal creada",

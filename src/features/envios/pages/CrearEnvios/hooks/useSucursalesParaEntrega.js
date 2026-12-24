@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { sucursalApi } from "@api";
+import { catalogoKeys } from "@hooks/useCatalogos";
 
 /**
  * Opciones del selector de "sucursal de retiro" (`SHG-FE-079`,
@@ -19,7 +20,7 @@ import { sucursalApi } from "@api";
  */
 export const useSucursalesParaEntrega = ({ enabled = true } = {}) => {
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["sucursales-para-entrega"],
+    queryKey: catalogoKeys.sucursalesParaEntrega,
     queryFn: () => sucursalApi.getParaEntrega(),
     enabled,
     staleTime: 5 * 60_000,

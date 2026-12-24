@@ -17,6 +17,7 @@ import { REINTENTAR_MAS_TARDE } from "@copy/common";
  */
 export const useDeleteMarca = (onSuccess) => {
   const queryClient = useQueryClient();
+
   const openDeleteModal = (marca) => {
     const nombre = marca.nombre || "Sin nombre";
 
@@ -34,7 +35,8 @@ export const useDeleteMarca = (onSuccess) => {
       onConfirm: async () => {
         try {
           await marcaApi.delete(marca.id);
-        queryClient.invalidateQueries({ queryKey: catalogoKeys.marcas });
+          queryClient.invalidateQueries({ queryKey: catalogoKeys.marcas });
+
           notifications.show({
             title: "Marca eliminada",
             message: "La marca se eliminó correctamente.",

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { catalogoKeys } from "@hooks/useCatalogos";
+import { invalidarSucursales } from "@hooks/useCatalogos";
 import { useState } from "react";
 
 import PageContainer from "@components/PageContainer";
@@ -93,7 +93,7 @@ const ListaSucursales = () => {
     getLabel: (item) => item.nombre || "Sin nombre",
     onSettled: () => {
       refetchSucursales();
-      queryClient.invalidateQueries({ queryKey: catalogoKeys.sucursales });
+      invalidarSucursales(queryClient);
       limpiar();
     },
   });

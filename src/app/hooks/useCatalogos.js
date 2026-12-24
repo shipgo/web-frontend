@@ -20,6 +20,13 @@ export const catalogoKeys = {
   categorias: ['catalogo', 'categorias'],
   // Bajo `operating-context`: el onboarding invalida ese prefijo al crear la empresa.
   sucursales: ['operating-context', 'sucursales'],
+  sucursalesParaEntrega: ['sucursales-para-entrega'],
+};
+
+/** Tras crear, editar o borrar una sucursal: todo lo cacheado que las lista. */
+export const invalidarSucursales = (queryClient) => {
+  queryClient.invalidateQueries({ queryKey: catalogoKeys.sucursales });
+  queryClient.invalidateQueries({ queryKey: catalogoKeys.sucursalesParaEntrega });
 };
 
 /** `[{ id, nombre }]` -> opciones de un `Select` de Mantine. */

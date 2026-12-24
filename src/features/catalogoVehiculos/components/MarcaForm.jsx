@@ -47,16 +47,16 @@ const MarcaForm = ({ form, onSubmit, loading, onCancel, isEdit = false }) => {
             />
           </Stack>
         </Card>
+        {/* El footer va dentro del `<form>`: mientras guarda, el botón deshabilitado frena a Enter. */}
+        <PageFooter>
+          <Button variant="light" color="red" onClick={handleCancel} disabled={loading}>
+            Cancelar
+          </Button>
+          <Button type="submit" loading={loading}>
+            {isEdit ? "Guardar cambios" : "Crear marca"}
+          </Button>
+        </PageFooter>
       </form>
-
-      <PageFooter>
-        <Button variant="light" color="red" onClick={handleCancel} disabled={loading}>
-          Cancelar
-        </Button>
-        <Button loading={loading} onClick={() => form.onSubmit(onSubmit, notificarFormularioInvalido)()}>
-          {isEdit ? "Guardar cambios" : "Crear marca"}
-        </Button>
-      </PageFooter>
     </Box>
   );
 };

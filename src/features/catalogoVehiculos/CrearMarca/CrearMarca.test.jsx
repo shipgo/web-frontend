@@ -70,6 +70,18 @@ describe("CrearMarca", () => {
     invalidar.mockRestore();
   });
 
+  it("FE-39: un segundo Enter mientras guarda no manda otro POST", async () => {
+    const user = userEvent.setup();
+    mockSave.mockReturnValue(new Promise(() => {}));
+    renderWithProviders(<CrearMarca />);
+
+    const nombre = screen.getByLabelText(/^Nombre/);
+    await user.type(nombre, "Scania{Enter}");
+    await user.type(nombre, "{Enter}");
+
+    expect(mockSave).toHaveBeenCalledTimes(1);
+  });
+
   it("marca el error de campo del backend", async () => {
     const user = userEvent.setup();
     mockSave.mockRejectedValue({
