@@ -31,21 +31,31 @@ src/
 │   ├── layout/       # AppShell layout + Header
 │   ├── providers/    # AuthProvider
 │   ├── routes/       # route definitions per feature
-│   └── utils/        # dates helpers
+│   └── utils/        # dates, text, csv, redirect, map helpers…
 └── features/
-    ├── envios/       # shipment management
-    ├── viajes/       # trip management
-    ├── mapa/         # live map view
-    ├── usuarios/     # user management
+    ├── catalogoVehiculos/  # vehicle brands and models
+    ├── dashboard/          # dashboard
+    ├── envios/             # shipment management
     ├── home/
-    └── login/
+    ├── landing/            # public landing
+    ├── login/
+    ├── mantenimientos/     # vehicle maintenance
+    ├── mapa/               # live map view
+    ├── notificaciones/     # history, bell and push
+    ├── onboarding/         # company signup
+    ├── portal/             # customer portal
+    ├── sucursales/         # branches
+    ├── tracking/           # public tracking
+    ├── usuarios/           # user management
+    ├── vehiculos/          # vehicles
+    └── viajes/             # trip management
 ```
 
 Each feature follows: `pages/<PageName>/index.jsx` + colocated components, hooks, and constants.
 
 ## Conventions
 
-- Feature-scoped API calls live in `features/<feature>/api/<feature>.api.js`.
+- Feature-scoped API calls live in `features/<feature>/api/<feature>.api.js`. Exception: `envios` uses `src/app/api/envio.api.js`.
 - Mock data is **only in `*.test.*` files** — all production code uses real API calls. ESLint rule `no-restricted-imports` prevents importing mock files from non-test code.
 - Form state via `@mantine/form`; validation schema via Zod 4 with `schemaResolver` from `@mantine/form` (Standard Schema nativo, NO usar librerías externas de resolver).
 - All data comes from the real API; mocks exist only in tests.
