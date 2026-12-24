@@ -75,7 +75,7 @@ const DetalleEnvio = () => {
   const isMobile = useIsMobile();
 
   // `refetch` después de una acción actualiza el detalle sin pantalla de carga.
-  const { data: envio, cargando, noEncontrado, error, refetch, estados } = useEntidad(
+  const { data: envio, cargando, releyendo, noEncontrado, error, refetch, estados } = useEntidad(
     RECURSO_ENVIO,
     id,
     envioApi.getById,
@@ -131,6 +131,7 @@ const DetalleEnvio = () => {
           puedeRetirar: canConfirmarRetiro,
           puedeImprimir: !!envio.codigoSeguimiento,
           puedeEditar: canEdit,
+          releyendo,
           onEntregar: confirmEntregar,
           onFalloEntrega: confirmFalloEntrega,
           onConfirmarRetiro: confirmRetiroSucursal,
@@ -210,8 +211,9 @@ const DetalleEnvio = () => {
           <Button
             variant="light"
             color="green"
-            c={BUTTON_ACTION_TEXT_COLOR.green}
+            c={releyendo ? undefined : BUTTON_ACTION_TEXT_COLOR.green}
             leftSection={<IconTruckDelivery size={18} />}
+            disabled={releyendo}
             onClick={confirmEntregar}
           >
             Entregar
@@ -221,8 +223,9 @@ const DetalleEnvio = () => {
           <Button
             variant="light"
             color="red"
-            c={BUTTON_ACTION_TEXT_COLOR.red}
+            c={releyendo ? undefined : BUTTON_ACTION_TEXT_COLOR.red}
             leftSection={<IconBan size={18} />}
+            disabled={releyendo}
             onClick={confirmFalloEntrega}
           >
             Registrar entrega fallida
@@ -236,8 +239,9 @@ const DetalleEnvio = () => {
           <Button
             variant="light"
             color="green"
-            c={BUTTON_ACTION_TEXT_COLOR.green}
+            c={releyendo ? undefined : BUTTON_ACTION_TEXT_COLOR.green}
             leftSection={<IconBuildingStore size={18} />}
+            disabled={releyendo}
             onClick={confirmRetiroSucursal}
           >
             Confirmar retiro
@@ -484,6 +488,7 @@ const DetalleEnvio = () => {
           variant={accionesMobile.primary.variant}
           c={accionesMobile.primary.c}
           onClick={accionesMobile.primary.onClick}
+          disabled={accionesMobile.primary.disabled}
           actions={accionesMobile.actions}
         />
       )}

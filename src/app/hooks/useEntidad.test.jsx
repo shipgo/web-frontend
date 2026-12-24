@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const navigate = vi.fn();
 const get = vi.fn();
+const put = vi.fn();
 
 vi.mock("wouter", async () => ({
   ...(await vi.importActual("wouter")),
@@ -13,7 +14,7 @@ vi.mock("wouter", async () => ({
   useLocation: () => ["/", navigate],
 }));
 
-vi.mock("@config/restclient", () => ({ restclient: { get: (...args) => get(...args) } }));
+vi.mock("@config/restclient", () => ({ restclient: { get: (...args) => get(...args), put: (...args) => put(...args) } }));
 
 import EditarMarca from "@features/catalogoVehiculos/EditarMarca";
 import EditarModelo from "@features/catalogoVehiculos/EditarModelo";
@@ -29,6 +30,10 @@ const errorHttp = (status) => Object.assign(new Error("falló"), { response: { s
 
 const renderPantalla = (Pantalla) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return { client, ...montar(Pantalla, client) };
+};
+
+const montar = (Pantalla, client) =>
   render(
     <QueryClientProvider client={client}>
       <MantineProvider>
@@ -38,8 +43,6 @@ const renderPantalla = (Pantalla) => {
       </MantineProvider>
     </QueryClientProvider>,
   );
-  return client;
-};
 
 beforeEach(() => {
   navigate.mockClear();
@@ -82,7 +85,7 @@ describe("FE-30: error de carga y relectura", () => {
   it("una relectura no pisa lo que escribió el usuario", async () => {
     const user = userEvent.setup();
     get.mockResolvedValue({ data: { id: 7, nombre: "Iveco" } });
-    const client = renderPantalla(EditarMarca);
+    const { client } = renderPantalla(EditarMarca);
     const nombre = await screen.findByDisplayValue("Iveco");
     await user.clear(nombre);
     await user.type(nombre, "Scania");
@@ -92,5 +95,45 @@ describe("FE-30: error de carga y relectura", () => {
 
     await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
     expect(nombre).toHaveValue("Scania");
+  });
+
+  it.each([404, 500])("con el formulario cargado, una relectura que falla (%i) no lo desmonta", async (status) => {
+    const user = userEvent.setup();
+    get.mockResolvedValue({ data: { id: 7, nombre: "Iveco" } });
+    const { client } = renderPantalla(EditarMarca);
+    const nombre = await screen.findByDisplayValue("Iveco");
+    await user.clear(nombre);
+    await user.type(nombre, "Scania");
+
+    get.mockRejectedValue(errorHttp(status));
+    await act(() => client.invalidateQueries());
+
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    expect(nombre).toBeInTheDocument();
+    expect(nombre).toHaveValue("Scania");
+    expect(screen.queryByText(/no encontrada|no se pudo cargar/i)).not.toBeInTheDocument();
+  });
+
+  it("guardar, reabrir y ver lo guardado: no queda caché al salir (gcTime: 0)", async () => {
+    const user = userEvent.setup();
+    let guardado = "Iveco";
+    get.mockImplementation(async () => ({ data: { id: 7, nombre: guardado } }));
+    put.mockImplementation(async (_url, body) => {
+      guardado = body.nombre;
+      return { data: {} };
+    });
+    const { client, unmount } = renderPantalla(EditarMarca);
+    const nombre = await screen.findByDisplayValue("Iveco");
+    await user.clear(nombre);
+    await user.type(nombre, "Scania");
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    unmount();
+    // La caché se descarta en el siguiente ciclo, como al pasar por el listado.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    montar(EditarMarca, client);
+
+    expect(await screen.findByDisplayValue("Scania")).toBeInTheDocument();
   });
 });

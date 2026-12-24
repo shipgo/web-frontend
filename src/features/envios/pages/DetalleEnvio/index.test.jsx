@@ -484,9 +484,16 @@ describe("DetalleEnvio", () => {
 
       expect(screen.getByText("Juan García")).toBeInTheDocument();
       expect(screen.queryByText("Cargando envío...")).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      const entregar = screen.getByRole("button", { name: /^entregar$/i });
+      const fallida = screen.getByRole("button", { name: /registrar entrega fallida/i });
+      expect(entregar).toBeDisabled();
+      expect(fallida).toBeDisabled();
 
       responder({ ...EXISTING_ENVIO, nombre: "Ana" });
       expect(await screen.findByText("Ana García")).toBeInTheDocument();
+      expect(entregar).toBeEnabled();
+      expect(fallida).toBeEnabled();
     });
 
     it("entrega el envío mandando también la palabra de entrega si se ingresó", async () => {

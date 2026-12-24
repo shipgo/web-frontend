@@ -13,7 +13,8 @@ import { isNotFoundError } from '@utils/httpErrors';
  *   "Reintentar" (después de un error) sí la muestra.
  * - Edición (`alCargar`): la entidad se vuelca en el formulario una sola vez
  *   por id; una relectura posterior no pisa lo que escribió el usuario. `data`
- *   recién aparece cuando el formulario ya tiene los valores.
+ *   recién aparece cuando el formulario ya tiene los valores. Con el dato ya
+ *   en pantalla, una relectura fallida no lo saca (se perdería lo escrito).
  *
  * No se conserva caché al salir (`gcTime: 0`): un formulario nunca arranca con
  * un dato viejo.
@@ -25,6 +26,7 @@ import { isNotFoundError } from '@utils/httpErrors';
  * @param {Object} [options]
  * @param {boolean} [options.edicion] - no relee mientras se edita.
  * @param {(data: object) => void} [options.alCargar] - implica `edicion`.
+ * @returns `releyendo` es `true` mientras hay un pedido en curso.
  */
 export const useEntidad = (recurso, id, fetcher, { edicion = false, alCargar } = {}) => {
   const { clave, nombre, femenino = false, listaHref, listaLabel } = recurso;
@@ -63,12 +65,16 @@ export const useEntidad = (recurso, id, fetcher, { edicion = false, alCargar } =
   let data = query.data ?? null;
   if (alCargar) data = yaAplicado ? aplicado.data : null;
 
+  // En edición, una relectura fallida no desmonta el formulario ya cargado.
+  const conservaDato = sinRelectura && data !== null;
+  const fallo = query.isError && !conservaDato;
+
   const cargando =
     query.isPending ||
-    (query.isError && query.isFetching) ||
+    (fallo && query.isFetching) ||
     Boolean(alCargar && query.data && !yaAplicado);
-  const noEncontrado = !cargando && esNoEncontrado;
-  const error = !cargando && query.isError && !esNoEncontrado;
+  const noEncontrado = !cargando && fallo && esNoEncontrado;
+  const error = !cargando && fallo && !esNoEncontrado;
 
   const { refetch } = query;
   const reintentar = useCallback(() => {
@@ -88,11 +94,19 @@ export const useEntidad = (recurso, id, fetcher, { edicion = false, alCargar } =
       onClick: reintentar,
     },
     onEmptyData: {
-      show: !cargando && !query.isError && !data,
+      show: !cargando && !fallo && !data,
       title: `${titulo} no ${femenino ? 'encontrada' : 'encontrado'}`,
       description: `No encontramos información para ${femenino ? 'esta' : 'este'} ${nombre}.`,
     },
   };
 
-  return { data, cargando, noEncontrado, error, refetch: reintentar, estados };
+  return {
+    data,
+    cargando,
+    releyendo: query.isFetching,
+    noEncontrado,
+    error,
+    refetch: reintentar,
+    estados,
+  };
 };
