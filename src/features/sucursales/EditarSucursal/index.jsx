@@ -1,24 +1,28 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useLocation, useParams } from "wouter";
-import { Card, Text } from "@mantine/core";
 import { useForm, schemaResolver } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconX } from "@tabler/icons-react";
 
 import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
+import ScreenContainer from "@components/ScreenContainer";
+import { useEntidad } from "@hooks/useEntidad";
 import { applyApiError } from "@domain/apiError";
 import { sucursalApi } from "@api";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidarSucursales } from "@hooks/useCatalogos";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
 import SucursalForm from "../components/SucursalForm";
+import { RECURSO_SUCURSAL } from "../constants/recurso";
 import { SUCURSAL_SCHEMA, SUCURSAL_INITIAL_VALUES } from "../constants/schema";
 
 const EditarSucursal = () => {
   const { id } = useParams();
   const [, navigate] = useLocation();
+  const queryClient = useQueryClient();
 
   const [loading, setLoading] = useState(false);
-  const [loadingSucursal, setLoadingSucursal] = useState(true);
 
   const form = useForm({
     mode: "controlled",
@@ -26,45 +30,24 @@ const EditarSucursal = () => {
     validate: schemaResolver(SUCURSAL_SCHEMA, { sync: true }),
   });
 
-  // Cargar datos de la sucursal
-  useEffect(() => {
-    const loadSucursal = async () => {
-      try {
-        setLoadingSucursal(true);
-        const sucursal = await sucursalApi.getById(id);
-        const puntoEntrega = sucursal.puntoEntrega || {};
-        const localidad = puntoEntrega.localidad || {};
+  const { estados } = useEntidad(RECURSO_SUCURSAL, id, sucursalApi.getById, {
+    alCargar: (sucursal) => {
+      const puntoEntrega = sucursal.puntoEntrega || {};
+      const localidad = puntoEntrega.localidad || {};
 
-        form.setValues({
-          nombre: sucursal.nombre || "",
-          email: sucursal.email || "",
-          prefijo: sucursal.prefijo || "",
-          telefono: sucursal.telefono || "",
-          nombreCalle: puntoEntrega.nombreCalle || "",
-          numeroCalle: puntoEntrega.numeroCalle || "",
-          provinciaID: localidad.provincia?.id?.toString() || null,
-          localidadID: localidad.id?.toString() || null,
-        });
-        form.resetDirty();
-      } catch (error) {
-        console.error("Error cargando sucursal:", error);
-        notifications.show({
-          title: "No se pudo cargar la sucursal",
-          message: REINTENTAR_MAS_TARDE,
-          color: "red",
-          icon: <IconX />,
-        });
-        navigate("~/sucursales");
-      } finally {
-        setLoadingSucursal(false);
-      }
-    };
-
-    if (id) {
-      loadSucursal();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, navigate]);
+      form.setValues({
+        nombre: sucursal.nombre || "",
+        email: sucursal.email || "",
+        prefijo: sucursal.prefijo || "",
+        telefono: sucursal.telefono || "",
+        nombreCalle: puntoEntrega.nombreCalle || "",
+        numeroCalle: puntoEntrega.numeroCalle || "",
+        provinciaID: localidad.provincia?.id?.toString() || null,
+        localidadID: localidad.id?.toString() || null,
+      });
+      form.resetDirty();
+    },
+  });
 
   const handleSubmit = useCallback(
     async (values) => {
@@ -86,6 +69,7 @@ const EditarSucursal = () => {
         };
 
         await sucursalApi.update(id, payload);
+        invalidarSucursales(queryClient);
 
         notifications.show({
           title: "Sucursal actualizada",
@@ -112,22 +96,12 @@ const EditarSucursal = () => {
         setLoading(false);
       }
     },
-    [id, navigate, form]
+    [id, navigate, form, queryClient]
   );
 
   const handleCancel = useCallback(() => {
     navigate("~/sucursales");
   }, [navigate]);
-
-  if (loadingSucursal) {
-    return (
-      <PageContainer>
-        <Card>
-          <Text>Cargando sucursal...</Text>
-        </Card>
-      </PageContainer>
-    );
-  }
 
   return (
     <PageContainer>
@@ -137,13 +111,15 @@ const EditarSucursal = () => {
         descripcion="Modificá los datos de la sucursal"
       />
 
-      <SucursalForm
-        form={form}
-        onSubmit={handleSubmit}
-        loading={loading}
-        onCancel={handleCancel}
-        isEdit
-      />
+      <ScreenContainer {...estados}>
+        <SucursalForm
+          form={form}
+          onSubmit={handleSubmit}
+          loading={loading}
+          onCancel={handleCancel}
+          isEdit
+        />
+      </ScreenContainer>
     </PageContainer>
   );
 };

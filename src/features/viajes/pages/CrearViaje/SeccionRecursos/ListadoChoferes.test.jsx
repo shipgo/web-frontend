@@ -72,3 +72,27 @@ describe("ListadoChoferes — buscador sin acentos (SHG-FE-139)", () => {
     expect(screen.queryByText(/Laura/)).not.toBeInTheDocument();
   });
 });
+
+describe("ListadoChoferes — teclado (FE-12)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    usuarioApi.getChoferesDisponibles.mockResolvedValue([JUAN]);
+  });
+
+  it("con Tab y Espacio se elige y se quita un chofer", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Harness />);
+    const juan = await screen.findByRole("button", { name: /Juan Perez/ });
+
+    // Actualizar listado -> buscador -> primer chofer.
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    expect(juan).toHaveFocus();
+
+    await user.keyboard(" ");
+    expect(juan).toHaveAttribute("aria-pressed", "true");
+    await user.keyboard(" ");
+    expect(juan).toHaveAttribute("aria-pressed", "false");
+  });
+});

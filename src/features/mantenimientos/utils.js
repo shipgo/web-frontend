@@ -1,26 +1,6 @@
-import dayjs from 'dayjs';
+import { toLocalDateTimeString } from '@utils/dates';
 
-/**
- * Formato que espera el backend para campos `java.time.LocalDateTime`
- * (`MantenimientoReqDTO.fechaHoraMantenimiento` / `fechaHoraRegistro`): Jackson
- * los deserializa con `DateTimeFormatter.ISO_LOCAL_DATE_TIME`, que NO acepta
- * offset/zona (`Z` o `+00:00`) — sólo `yyyy-MM-ddTHH:mm:ss`.
- *
- * ⚠️ NO usar `dayjs(...).toISOString()` acá: convierte a UTC, agrega el sufijo
- * `Z` + milisegundos (rompe el parseo del backend) y corre la hora local ~3hs
- * (AR = UTC-3). Se manda la hora de pared que eligió el usuario, tal cual.
- * Mismo bug/patrón que `ViajeReqDTO` (ver `CrearViaje/utils.js`, `SHG-FE-008`).
- *
- * @param {Date|string|number|null|undefined} value
- * @returns {string|null}
- */
-const LOCAL_DATE_TIME_FORMAT = 'YYYY-MM-DDTHH:mm:ss';
-
-export const toLocalDateTimeString = (value) => {
-  if (value == null) return null;
-  const parsed = dayjs(value);
-  return parsed.isValid() ? parsed.format(LOCAL_DATE_TIME_FORMAT) : null;
-};
+export { toLocalDateTimeString };
 
 /**
  * `values` del form (`MANTENIMIENTO_SCHEMA`) -> `MantenimientoReqDTO` del backend.

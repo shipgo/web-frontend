@@ -164,4 +164,17 @@ describe('EtiquetaEnvio (componente)', () => {
     render(<EtiquetaEnvio envio={ENVIO} testId="otra" fechaImpresion={FECHA} />);
     expect(screen.getByTestId('otra')).toBeInTheDocument();
   });
+
+  it('FE-14: sin teléfono y con sucursal de origen sin calle, no imprime "—" (omite el dato)', () => {
+    const { container } = renderEtiqueta({
+      prefijo: undefined,
+      telefono: undefined,
+      sucursalOrigen: { id: 2, nombre: 'Sucursal Córdoba Centro', puntoEntrega: { localidad: { nombre: 'Córdoba' } } },
+    });
+    const etiqueta = screen.getByTestId('etiqueta-envio');
+
+    expect(container.querySelector('.etiqueta-envio__tel')).toBeNull();
+    expect(container.querySelector('.etiqueta-envio__desde em')).toBeNull();
+    expect(etiqueta.textContent).not.toContain('—');
+  });
 });

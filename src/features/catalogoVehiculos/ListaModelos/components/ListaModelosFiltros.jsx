@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import { useForm } from "@mantine/form";
 import { useDebouncedCallback } from "@mantine/hooks";
@@ -8,7 +8,7 @@ import { IconSearch } from "@tabler/icons-react";
 import FiltersCard from "@components/FiltersCard";
 import { useFieldSize } from "@components/useFieldSize";
 
-import { marcaApi } from "../../api/catalogoVehiculos.api";
+import { useMarcas } from "@hooks/useCatalogos";
 
 const DEFAULT_VALUES = { nombre: "", marcaId: null, anio: "" };
 
@@ -21,16 +21,11 @@ const formatValues = (values) =>
 
 const ListaModelosFiltros = ({ onFiltersChange, resultsCount }) => {
   const size = useFieldSize();
-  const [marcas, setMarcas] = useState([]);
+  const { opciones: marcas, error: errorMarcas } = useMarcas();
 
   useEffect(() => {
-    marcaApi
-      .getAll()
-      .then((marcasRes) =>
-        setMarcas(marcasRes.map((m) => ({ value: m.id.toString(), label: m.nombre })))
-      )
-      .catch((error) => console.error("Error cargando marcas:", error));
-  }, []);
+    if (errorMarcas) console.error("Error cargando marcas:", errorMarcas);
+  }, [errorMarcas]);
 
   const debounceChange = useDebouncedCallback((values) => {
     onFiltersChange(formatValues(values));

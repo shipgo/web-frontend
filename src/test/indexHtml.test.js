@@ -24,6 +24,10 @@ import { LANDING_SEO } from '../features/landing/constants/seo';
 describe('index.html (fallback estático de SEO para crawlers sin JS)', () => {
   const html = readFileSync(join(import.meta.dirname, '../../index.html'), 'utf-8');
 
+  it('declara el idioma español en <html lang>', () => {
+    expect(html).toMatch(/<html lang="es-AR">/);
+  });
+
   it('trae el <title> de la landing', () => {
     expect(html).toContain(`<title>${LANDING_SEO.title}</title>`);
   });

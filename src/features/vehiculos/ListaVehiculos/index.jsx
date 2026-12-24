@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { useSet } from "@mantine/hooks";
+import { useState } from "react";
 
 import PageContainer from "@components/PageContainer";
 import ListContainer from "@components/ListContainer";
@@ -10,6 +9,7 @@ import { vehiculoApi } from "@api";
 import { useBulkDelete } from "@hooks/useBulkDelete";
 import { useCsvExport } from "@hooks/useCsvExport";
 import { useExportSelectedCsv } from "@hooks/useExportSelectedCsv";
+import { useSeleccionFilas } from "@hooks/useSeleccionFilas";
 import { listaEstados } from "@copy/common";
 
 import ListaVehiculosHeader from "./components/ListaVehiculosHeader";
@@ -52,11 +52,7 @@ const ListaVehiculos = () => {
     entidadLabel: "vehículos",
   });
 
-  const selectedIds = useSet();
-
-  useEffect(() => {
-    selectedIds.clear();
-  }, [data.results]);
+  const { selectedIds, seleccionados, onToggle, onToggleAll, limpiar } = useSeleccionFilas(data.results);
 
   const { exportarSeleccionados } = useExportSelectedCsv({
     columns: VEHICULOS_CSV_COLUMNS,
@@ -71,18 +67,9 @@ const ListaVehiculos = () => {
     getLabel: (item) => item.patente || `vehículo #${item.id}`,
     onSettled: () => {
       refetchVehiculos();
-      selectedIds.clear();
+      limpiar();
     },
   });
-
-  const onToggle = (id) => (selectedIds.has(id) ? selectedIds.delete(id) : selectedIds.add(id));
-  const onToggleAll = () => {
-    if (data.results?.every((i) => selectedIds.has(i.id))) {
-      data.results.forEach((i) => selectedIds.delete(i.id));
-    } else {
-      data.results?.forEach((i) => selectedIds.add(i.id));
-    }
-  };
 
   return (
     <PageContainer>
@@ -103,9 +90,9 @@ const ListaVehiculos = () => {
         count={selectedIds.size}
         singular="vehículo seleccionado"
         plural="vehículos seleccionados"
-        onClear={() => selectedIds.clear()}
+        onClear={limpiar}
         onExport={() => exportarSeleccionados(data.results, selectedIds)}
-        onDelete={() => confirmBulkDelete((data.results ?? []).filter((item) => selectedIds.has(item.id)))}
+        onDelete={() => confirmBulkDelete(seleccionados)}
       />
 
       <ListContainer>

@@ -1,56 +1,15 @@
 import { Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
-import { IconAlertTriangle, IconCheck, IconX } from '@tabler/icons-react';
+import { IconCheck } from '@tabler/icons-react';
 
 import { viajeApi } from '@api';
 import { useIsMobile } from '@hooks/useIsMobile';
+import { crearManejadorDeAccion } from '@utils/crearManejadorDeAccion';
 
 import CancelarViajeModalBody from '../components/CancelarViajeModalBody';
 
-/**
- * Notifica según el resultado de una transición de estado de Viaje.
- *
- * - `409` → el viaje no está en un estado que permita la transición (matriz
- *   de `CONTRACT-001` / `acciones.js`) → toast de **warning** con el mensaje
- *   del backend (no es un error inesperado).
- * - `403` → rol sin permiso para la acción → toast de error puntual.
- * - Resto → error genérico (`console.error` + toast).
- */
-const handleAccionError = (error, accionLabel, estadosPermitidos) => {
-  const status = error.response?.status;
-  const backendMessage = error.response?.data?.message;
-
-  if (status === 409) {
-    notifications.show({
-      title: 'Acción no disponible',
-      message:
-        backendMessage ||
-        `Solo se puede ${accionLabel} cuando el viaje está ${estadosPermitidos}.`,
-      color: 'yellow',
-      icon: <IconAlertTriangle />,
-    });
-    return;
-  }
-
-  if (status === 403) {
-    notifications.show({
-      title: 'Acción no permitida',
-      message: backendMessage || 'No tenés permiso para hacer esto.',
-      color: 'red',
-      icon: <IconX />,
-    });
-    return;
-  }
-
-  console.error(`Error al ${accionLabel}:`, error);
-  notifications.show({
-    title: 'No se pudo completar la acción',
-    message: backendMessage || `No se pudo ${accionLabel}. Probá de nuevo en unos minutos.`,
-    color: 'red',
-    icon: <IconX />,
-  });
-};
+const handleAccionError = crearManejadorDeAccion('viaje');
 
 /**
  * Acciones de ciclo de vida de Viaje disponibles en `DetalleViaje`

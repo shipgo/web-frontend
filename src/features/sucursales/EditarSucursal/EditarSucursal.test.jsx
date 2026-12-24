@@ -15,6 +15,7 @@ vi.mock("wouter", async () => {
 });
 
 import EditarSucursal from "./index";
+import { TestQueryProvider } from "../../../test/TestQueryProvider";
 
 const mockGetById = vi.fn();
 const mockUpdate = vi.fn();
@@ -39,9 +40,9 @@ vi.mock("@api", () => ({
 // `<AppShell>` ancestro — lo provee `src/app/layout` en la app real.
 const renderWithProviders = (ui) =>
   render(
-    <MantineProvider>
+    <TestQueryProvider><MantineProvider>
       <AppShell footer={{ height: 60 }}>{ui}</AppShell>
-    </MantineProvider>
+    </MantineProvider></TestQueryProvider>
   );
 
 describe("EditarSucursal", () => {
@@ -119,5 +120,17 @@ describe("EditarSucursal", () => {
         localidadID: 5,
       },
     });
+  });
+
+  it("FE-39: Enter en un campo de texto guarda una sola vez", async () => {
+    const user = userEvent.setup();
+    mockUpdate.mockReturnValue(new Promise(() => {}));
+    renderWithProviders(<EditarSucursal />);
+
+    const nombre = await screen.findByDisplayValue("Sucursal Norte");
+    await user.type(nombre, "{Enter}");
+    await user.type(nombre, "{Enter}");
+
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
   });
 });

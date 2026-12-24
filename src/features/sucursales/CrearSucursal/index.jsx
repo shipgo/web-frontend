@@ -8,12 +8,15 @@ import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
 import { applyApiError } from "@domain/apiError";
 import { sucursalApi } from "@api";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidarSucursales } from "@hooks/useCatalogos";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
 import SucursalForm from "../components/SucursalForm";
 import { SUCURSAL_SCHEMA, SUCURSAL_INITIAL_VALUES } from "../constants/schema";
 
 const CrearSucursal = () => {
   const [, navigate] = useLocation();
+  const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
 
   const form = useForm({
@@ -42,6 +45,7 @@ const CrearSucursal = () => {
         };
 
         await sucursalApi.save(payload);
+        invalidarSucursales(queryClient);
 
         notifications.show({
           title: "Sucursal creada",
@@ -69,7 +73,7 @@ const CrearSucursal = () => {
         setLoading(false);
       }
     },
-    [navigate, form]
+    [navigate, form, queryClient]
   );
 
   const handleCancel = useCallback(() => {

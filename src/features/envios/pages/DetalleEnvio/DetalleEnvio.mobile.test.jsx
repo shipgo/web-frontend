@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { Route } from 'wouter';
@@ -87,6 +87,26 @@ describe('DetalleEnvio en mobile', () => {
     const barra = await screen.findByTestId('sticky-action-bar');
     expect(barra).toHaveTextContent('Imprimir etiqueta');
     expect(barra).not.toHaveTextContent('Entregar');
+  });
+
+  it('mientras relee, "Entregar" y la entrega fallida de la barra quedan deshabilitadas', async () => {
+    const user = userEvent.setup();
+    envioApi.entregar.mockResolvedValue({});
+    renderWithProviders(<Route path="/envios/:id" component={DetalleEnvio} />, { route: '/envios/9' });
+    const barra = await screen.findByTestId('sticky-action-bar');
+
+    envioApi.getById.mockReturnValueOnce(new Promise(() => {}));
+    await user.click(within(barra).getByRole('button', { name: 'Entregar' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/dni de quien recibe/i), '30111222');
+    await user.click(within(dialog).getByRole('button', { name: 'Sí, entregar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    expect(within(barra).getByRole('button', { name: 'Entregar' })).toBeDisabled();
+    await user.click(within(barra).getByRole('button', { name: 'Más acciones' }));
+    expect(
+      await screen.findByRole('menuitem', { name: 'Registrar entrega fallida', hidden: true }),
+    ).toHaveAttribute('data-disabled');
   });
 
   it('sin ninguna acción disponible no hay barra', async () => {

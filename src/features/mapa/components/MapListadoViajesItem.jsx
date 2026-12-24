@@ -1,4 +1,13 @@
-import { ActionIcon, Badge, Box, Divider, Group, Text, Tooltip } from '@mantine/core';
+import {
+  ActionIcon,
+  Badge,
+  Box,
+  Divider,
+  Group,
+  Text,
+  Tooltip,
+  UnstyledButton,
+} from '@mantine/core';
 import { useHover } from '@mantine/hooks';
 import { IconBrandWhatsapp } from '@tabler/icons-react';
 
@@ -34,9 +43,13 @@ const MapListadoViajesItem = ({ viaje, isLast }) => {
         bg={isSelected ? 'var(--mantine-color-blue-light)' : hovered ? 'var(--mantine-color-default-hover)' : undefined}
       >
         <Group justify="space-between" mb={4}>
-          <Text fw={700} size="sm">
-            {viaje.patente}
-          </Text>
+          {/* FE-38: la fila no puede ser un botón (adentro está el de WhatsApp),
+              así que la patente es el control de teclado. Su click sube a la caja. */}
+          <UnstyledButton aria-current={isSelected ? 'true' : undefined}>
+            <Text component="span" display="block" fw={700} size="sm">
+              {viaje.patente}
+            </Text>
+          </UnstyledButton>
           <Badge variant="light" color={estado.color} size="sm">
             {estado.label}
           </Badge>

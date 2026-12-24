@@ -19,10 +19,11 @@ vi.mock("@api", () => ({
   sucursalApi: { getAll: vi.fn() },
   authorityApi: { getAll: vi.fn() },
   catalogsApi: { getTiposDocumento: vi.fn(), getSexos: vi.fn() },
-  locationApi: { getProvincias: vi.fn(), getLocalidadesByProvincia: vi.fn() },
+  provinciaApi: { getAll: vi.fn() },
+  localidadApi: { getByProvincia: vi.fn() },
 }));
 
-import { usuarioApi, sucursalApi, authorityApi, catalogsApi, locationApi } from "@api";
+import { usuarioApi, sucursalApi, authorityApi, catalogsApi, provinciaApi, localidadApi } from "@api";
 import { useAuthStore, Usuario } from "@stores/auth.store";
 import EditarUsuario from "./index";
 
@@ -65,8 +66,8 @@ describe("EditarUsuario (SHG-FE-121)", () => {
     ]);
     catalogsApi.getTiposDocumento.mockResolvedValue([{ id: 1, nombre: "DNI" }]);
     catalogsApi.getSexos.mockResolvedValue([{ id: 2, nombre: "Femenino" }]);
-    locationApi.getProvincias.mockResolvedValue([{ id: 2, nombre: "Córdoba" }]);
-    locationApi.getLocalidadesByProvincia.mockResolvedValue([{ id: 5, nombre: "Córdoba Capital" }]);
+    provinciaApi.getAll.mockResolvedValue([{ id: 2, nombre: "Córdoba" }]);
+    localidadApi.getByProvincia.mockResolvedValue([{ id: 5, nombre: "Córdoba Capital" }]);
     sucursalApi.getAll.mockResolvedValue([]);
   });
 

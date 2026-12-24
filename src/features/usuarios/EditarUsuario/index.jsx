@@ -43,10 +43,13 @@ const EditarUsuario = () => {
 
   // Cargar datos del usuario
   useEffect(() => {
+    let cancelled = false;
+
     const loadUser = async () => {
       try {
         setLoadingUser(true);
         const userData = await usuarioApi.getById(id);
+        if (cancelled) return;
 
         // SHG-FE-121: un ADMIN no puede editar a otro ADMIN/SUPERUSER (el PUT
         // daría 404). Entrando por URL no se muestra un form que no puede guardar.
@@ -97,6 +100,7 @@ const EditarUsuario = () => {
           nombreCompleto(userData)
         );
       } catch (error) {
+        if (cancelled) return;
         console.error("Error cargando usuario:", error);
         notifications.show({
           title: "No se pudo cargar el usuario",
@@ -106,13 +110,17 @@ const EditarUsuario = () => {
         });
         navigate("~/usuarios");
       } finally {
-        setLoadingUser(false);
+        if (!cancelled) setLoadingUser(false);
       }
     };
 
     if (id) {
       loadUser();
     }
+
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 

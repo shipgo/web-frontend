@@ -15,7 +15,6 @@ export const API_URLS = {
   LOGOUT_URL: '/logout', // POST, lo maneja Spring Security
   REFRESH_TOKEN_URL: '/refresh', // GET
   WHOAMI_URL: '/whoami', // GET
-  SIGNUP_URL: '/signup', // POST UserReqDTO (SU/AD)
   CHANGE_PASSWORD_URL: '/changePassword', // POST ChangePasswordForm (usuario logueado)
   TOKEN_URL: '/token', // GET /token/{token} — valida token de reset
 

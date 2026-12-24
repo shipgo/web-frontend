@@ -5,8 +5,8 @@ export { default as NotFoundPage } from "@components/NotFoundPage";
 export { default as FiltersList } from "@components/FiltersList";
 export { default as ResultsCounter } from "@components/ResultsCounter";
 export { default as ScreenContainer } from "@components/ScreenContainer";
-export { default as Map } from "@components/Map";
-export { default as GridData } from "@components/GridData";
+// `Map` no se exporta acá a propósito: arrastra Mapbox GL y su CSS a todo el que
+// importe este índice. Importarlo desde `@components/Map`.
 export { default as SelectionBanner } from "@components/SelectionBanner";
 export { default as RowActionsMenu } from "@components/RowActionsMenu";
 export { default as ExportCsvButton } from "@components/ExportCsvButton";

@@ -21,3 +21,11 @@ export const TIPO_ENTREGA_OPTIONS = [
   { value: TIPO_ENTREGA.DOMICILIO, label: 'Entrega a domicilio' },
   { value: TIPO_ENTREGA.SUCURSAL, label: 'Retiro en sucursal' },
 ];
+
+/** Textos y clave de caché de las pantallas de un envío (`useEntidad`). */
+export const RECURSO_ENVIO = {
+  clave: 'envios',
+  nombre: 'envío',
+  listaHref: '~/envios',
+  listaLabel: 'Volver a envíos',
+};

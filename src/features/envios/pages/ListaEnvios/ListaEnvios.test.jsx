@@ -111,6 +111,48 @@ describe('ListaEnvios', () => {
     expect(screen.queryByText('AB23K9')).not.toBeInTheDocument();
   });
 
+  it('FE-08: la columna de personas dice "Destinatario" (nombre y apellido son del destinatario)', async () => {
+    envioApi.get.mockResolvedValue({ content: [ENVIO_EN_SUCURSAL], totalElements: 1, totalPages: 1 });
+
+    renderWithProviders(<ListaEnvios />);
+
+    await screen.findByText('SHG-DEV-0001');
+    const tabla = screen.getByRole('table');
+    expect(within(tabla).getByRole('columnheader', { name: 'Destinatario' })).toBeInTheDocument();
+    expect(within(tabla).queryByRole('columnheader', { name: 'Remitente' })).not.toBeInTheDocument();
+  });
+
+  it('FE-09: un retiro en sucursal muestra "Retiro en sucursal · <nombre>" en vez de "-"', async () => {
+    envioApi.get.mockResolvedValue({
+      content: [
+        {
+          id: 7,
+          nombre: 'Lucía',
+          apellido: 'Fernández',
+          codigoSeguimiento: 'SHG-DEV-0007',
+          estado: 'en_sucursal',
+          tipoEntrega: 'sucursal',
+          historialEstado: [{ estado: 'creado', fechaHoraInicio: '2026-01-01T09:00:00' }],
+          destino: null,
+          sucursalEntrega: {
+            id: 9,
+            nombre: 'Centro',
+            puntoEntrega: { localidad: { nombre: 'Rosario', provincia: { nombre: 'Santa Fe' } } },
+          },
+        },
+      ],
+      totalElements: 1,
+      totalPages: 1,
+    });
+
+    renderWithProviders(<ListaEnvios />);
+
+    const fila = (await screen.findByText('SHG-DEV-0007')).closest('tr');
+    expect(within(fila).getByText('Retiro en sucursal · Centro')).toBeInTheDocument();
+    expect(within(fila).getByText('Rosario, Santa Fe')).toBeInTheDocument();
+    expect(within(fila).queryByText('-')).not.toBeInTheDocument();
+  });
+
   it('shows the empty state when there are no envíos', async () => {
     envioApi.get.mockResolvedValue({ content: [], totalElements: 0, totalPages: 0 });
 

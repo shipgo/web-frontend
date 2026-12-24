@@ -23,8 +23,8 @@ vi.mock("@stores/auth.store", () => ({
 vi.mock("@features/notificaciones", () => ({
   NotificacionesBell: () => <div data-testid="notificaciones-bell" />,
 }));
-vi.mock("@components", () => ({
-  OperatingSucursalSelector: () => <div data-testid="sucursal-selector" />,
+vi.mock("@components/OperatingSucursalSelector", () => ({
+  default: () => <div data-testid="sucursal-selector" />,
 }));
 
 import AppHeader from "./Header";

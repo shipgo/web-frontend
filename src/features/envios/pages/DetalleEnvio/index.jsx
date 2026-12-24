@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
-import { useLocation, useParams } from "wouter";
+import { Link, useLocation, useParams } from "wouter";
 import {
   ActionIcon,
   Alert,
@@ -42,13 +41,13 @@ import DetailSections from "@components/DetailSections";
 import ScreenContainer from "@components/ScreenContainer";
 import StickyActionBar, { STICKY_ACTION_BAR_HEIGHT } from "@components/StickyActionBar";
 import { useIsMobile } from "@hooks/useIsMobile";
-import { isNotFoundError } from "@utils/httpErrors";
+import { useEntidad } from "@hooks/useEntidad";
 import { envioApi } from "@api";
 import { BUTTON_ACTION_TEXT_COLOR, estadoBadge, estadoLabel, normalizarEstado } from "@domain/estados";
 import { formatDireccion, formatFecha, formatFechaHora, formatPeso } from "@domain/format";
 import { useAuthStore } from "@stores/auth.store";
 
-import { TIPO_ENTREGA } from "../../constants";
+import { RECURSO_ENVIO, TIPO_ENTREGA } from "../../constants";
 import { esEnvioEditable, getRecorridoActual, getViajeAsociado } from "../../utils";
 import { puedeAccionarEntrega, puedeConfirmarRetiro } from "./acciones";
 import { buildAccionesMobile } from "./accionesMobile";
@@ -75,39 +74,15 @@ const DetalleEnvio = () => {
   const user = useAuthStore((state) => state.user);
   const isMobile = useIsMobile();
 
-  const [envio, setEnvio] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [notFound, setNotFound] = useState(false);
-
-  const loadEnvio = useCallback(async () => {
-    if (!id) return;
-
-    try {
-      setLoading(true);
-      setError(false);
-      setNotFound(false);
-      const data = await envioApi.getById(id);
-      setEnvio(data);
-    } catch (err) {
-      if (isNotFoundError(err)) {
-        setEnvio(null);
-        setNotFound(true);
-      } else {
-        console.error("Error cargando envío:", err);
-        setError(true);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    loadEnvio();
-  }, [loadEnvio]);
+  // `refetch` después de una acción actualiza el detalle sin pantalla de carga.
+  const { data: envio, cargando, releyendo, noEncontrado, error, refetch, estados } = useEntidad(
+    RECURSO_ENVIO,
+    id,
+    envioApi.getById,
+  );
 
   const { confirmEntregar, confirmFalloEntrega, confirmRetiroSucursal } = useEnvioAcciones(id, {
-    onSuccess: loadEnvio,
+    onSuccess: refetch,
     tienePalabraEntrega: envio?.tienePalabraEntrega,
   });
 
@@ -150,12 +125,13 @@ const DetalleEnvio = () => {
   const recorridoEstadoInfo = recorridoActual ? estadoBadge("recorrido", recorridoActual.estado) : null;
 
   const accionesMobile =
-    isMobile && envio && !loading && !error && !notFound
+    isMobile && envio && !cargando && !error && !noEncontrado
       ? buildAccionesMobile({
           puedeEntregar: canAccionarEstado,
           puedeRetirar: canConfirmarRetiro,
           puedeImprimir: !!envio.codigoSeguimiento,
           puedeEditar: canEdit,
+          releyendo,
           onEntregar: confirmEntregar,
           onFalloEntrega: confirmFalloEntrega,
           onConfirmarRetiro: confirmRetiroSucursal,
@@ -166,27 +142,8 @@ const DetalleEnvio = () => {
 
   return (
     <PageContainer pb={accionesMobile ? STICKY_ACTION_BAR_HEIGHT + 16 : undefined}>
-      {notFound && !loading && <PageBreadcrumbsHeader entidad="Envíos" accion="Detalle de envío" />}
-      <ScreenContainer
-        onLoading={{ show: loading, description: 'Cargando envío...' }}
-        onNotFound={{
-          show: notFound && !loading,
-          recurso: 'Envío',
-          listaHref: '~/envios',
-          listaLabel: 'Volver a envíos',
-        }}
-        onError={{
-          show: error && !loading,
-          title: 'No se pudo cargar el envío',
-          description: 'No pudimos cargar el envío. Probá de nuevo en unos minutos.',
-          onClick: loadEnvio,
-        }}
-        onEmptyData={{
-          show: !loading && !error && !notFound && !envio,
-          title: 'Envío no encontrado',
-          description: 'No encontramos información para este envío.',
-        }}
-      >
+      {noEncontrado && <PageBreadcrumbsHeader entidad="Envíos" accion="Detalle de envío" />}
+      <ScreenContainer {...estados}>
         {envio && (
           <>
             <PageBreadcrumbsHeader
@@ -254,8 +211,9 @@ const DetalleEnvio = () => {
           <Button
             variant="light"
             color="green"
-            c={BUTTON_ACTION_TEXT_COLOR.green}
+            c={releyendo ? undefined : BUTTON_ACTION_TEXT_COLOR.green}
             leftSection={<IconTruckDelivery size={18} />}
+            disabled={releyendo}
             onClick={confirmEntregar}
           >
             Entregar
@@ -265,8 +223,9 @@ const DetalleEnvio = () => {
           <Button
             variant="light"
             color="red"
-            c={BUTTON_ACTION_TEXT_COLOR.red}
+            c={releyendo ? undefined : BUTTON_ACTION_TEXT_COLOR.red}
             leftSection={<IconBan size={18} />}
+            disabled={releyendo}
             onClick={confirmFalloEntrega}
           >
             Registrar entrega fallida
@@ -280,8 +239,9 @@ const DetalleEnvio = () => {
           <Button
             variant="light"
             color="green"
-            c={BUTTON_ACTION_TEXT_COLOR.green}
+            c={releyendo ? undefined : BUTTON_ACTION_TEXT_COLOR.green}
             leftSection={<IconBuildingStore size={18} />}
+            disabled={releyendo}
             onClick={confirmRetiroSucursal}
           >
             Confirmar retiro
@@ -447,7 +407,7 @@ const DetalleEnvio = () => {
               <Group justify="space-between" wrap="wrap">
                 <Box>
                   <Group gap="xs" mb={4}>
-                    <Anchor fw={600} onClick={() => navigate(`~/viajes/${viajeAsociado.id}`)}>
+                    <Anchor fw={600} component={Link} href={`~/viajes/${viajeAsociado.id}`}>
                       Viaje #{viajeAsociado.id}
                     </Anchor>
                     {/* `c={recorridoEstadoInfo.textColor}`: ver
@@ -528,6 +488,7 @@ const DetalleEnvio = () => {
           variant={accionesMobile.primary.variant}
           c={accionesMobile.primary.c}
           onClick={accionesMobile.primary.onClick}
+          disabled={accionesMobile.primary.disabled}
           actions={accionesMobile.actions}
         />
       )}

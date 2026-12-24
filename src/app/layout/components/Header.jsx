@@ -31,7 +31,7 @@ import {
 import { useAuth } from "@contexts/auth";
 import { useAuthStore } from "@stores/auth.store";
 import { NotificacionesBell } from "@features/notificaciones";
-import { OperatingSucursalSelector } from "@components";
+import OperatingSucursalSelector from "@components/OperatingSucursalSelector";
 import { necesitaOnboardingEmpresa } from "@domain/empresa";
 import { rolLabel } from "@domain/roles";
 import { iniciales, nombreCompleto } from "@domain/usuario";

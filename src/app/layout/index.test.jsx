@@ -16,9 +16,6 @@ vi.mock("@stores/auth.store", () => ({
 vi.mock("@features/notificaciones", () => ({
   NotificacionesBell: () => <div data-testid="notificaciones-bell" />,
 }));
-vi.mock("@components", () => ({
-  OperatingSucursalSelector: () => null,
-}));
 vi.mock("@components/OperatingSucursalSelector", () => ({
   default: () => <div data-testid="sucursal-selector" />,
 }));

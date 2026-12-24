@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import QRCode from 'react-qr-code';
 
-import { formatDireccion, formatFechaHora, formatPeso, formatTelefono } from '@domain/format';
+import { EMPTY, formatDireccion, formatFechaHora, formatPeso, formatTelefono } from '@domain/format';
 
 import { TIPO_ENTREGA } from '../../../constants';
 import './EtiquetaEnvio.css';
@@ -24,7 +24,7 @@ const textoCalle = (punto) => {
   const pisoDepto = [piso && (piso.includes('°') ? piso : `${piso}°`), limpiar(punto.departamento)]
     .filter(Boolean)
     .join(' ');
-  return [base === '-' ? '' : base, pisoDepto].filter(Boolean).join(', ');
+  return [base === EMPTY ? '' : base, pisoDepto].filter(Boolean).join(', ');
 };
 
 const nombreSucursalRetiro = (sucursal) => {
@@ -37,7 +37,7 @@ const nombreSucursalRetiro = (sucursal) => {
 const datosDestino = (envio) => {
   const destinatario = `${limpiar(envio.nombre)} ${limpiar(envio.apellido)}`.trim();
   const telefono = formatTelefono(envio.prefijo, envio.telefono);
-  const tel = telefono === '-' ? '' : telefono;
+  const tel = telefono === EMPTY ? '' : telefono;
 
   if (envio.tipoEntrega === TIPO_ENTREGA.SUCURSAL) {
     const punto = envio.sucursalEntrega?.puntoEntrega;
@@ -159,7 +159,7 @@ const EtiquetaEnvio = ({ envio, testId = 'etiqueta-envio', fechaImpresion }) => 
         <div className="etiqueta-envio__desde">
           <span className="etiqueta-envio__k">Desde</span>
           <b>{origen.nombre}</b>
-          {origenDireccion && origenDireccion !== '-' && <em>{origenDireccion}</em>}
+          {origenDireccion && origenDireccion !== EMPTY && <em>{origenDireccion}</em>}
         </div>
       )}
 

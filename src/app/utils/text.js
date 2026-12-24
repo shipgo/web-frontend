@@ -27,3 +27,19 @@ export const coincideBusqueda = (consulta, campos) => {
   if (!termino) return true;
   return campos.some((campo) => campo != null && normalizarBusqueda(campo).includes(termino));
 };
+
+/**
+ * `filter` para los `Select`/`MultiSelect` buscables de Mantine: cada palabra de
+ * la búsqueda tiene que estar en alguna palabra de la etiqueta, sin distinguir
+ * mayúsculas ni acentos.
+ */
+export const filterIgnoreAccents = ({ options, search }) => {
+  if (!search) return options;
+
+  const palabrasBuscadas = normalizarBusqueda(search).trim().split(' ');
+
+  return options.filter((option) => {
+    const palabras = normalizarBusqueda(option.label).trim().split(' ');
+    return palabrasBuscadas.every((buscada) => palabras.some((palabra) => palabra.includes(buscada)));
+  });
+};

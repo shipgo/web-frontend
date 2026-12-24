@@ -1,10 +1,9 @@
-import { Badge, Button, Text } from "@mantine/core";
-import { modals } from "@mantine/modals";
+import { Badge, Button } from "@mantine/core";
 import { useLocation } from "wouter";
 
 import PageFooter from "@components/PageFooter";
 import { formatPeso } from "@domain/format";
-import { SALIR_SIN_GUARDAR } from "@copy/common";
+import { useConfirmarSalida } from "@hooks/useConfirmarSalida";
 
 import { useEnvioFormContext } from "../contexts/CrearEnvioContext";
 
@@ -18,23 +17,8 @@ const Footer = ({
   const [, navigate] = useLocation();
   const { nombre, apellido, detalleEnvios } = form.values;
 
-  const handleCancel = () => {
-    if (!form.isDirty()) {
-      navigate("~/envios");
-      return;
-    }
-    modals.openConfirmModal({
-      title: SALIR_SIN_GUARDAR.titulo,
-      children: (
-        <Text size="sm">{SALIR_SIN_GUARDAR.mensaje}</Text>
-      ),
-      labels: { confirm: SALIR_SIN_GUARDAR.salir, cancel: SALIR_SIN_GUARDAR.seguir },
-      confirmProps: { color: "red" },
-      cancelProps: { variant: "subtle" },
-      groupProps: { gap: "xs" },
-      onConfirm: () => navigate("~/envios"),
-    });
-  };
+  const confirmarSalida = useConfirmarSalida(() => navigate("~/envios"));
+  const handleCancel = () => confirmarSalida(form.isDirty());
 
   const nombreDestinatario = `${nombre ?? ""} ${apellido ?? ""}`.trim();
   const totalBultos = detalleEnvios.length;

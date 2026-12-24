@@ -119,6 +119,19 @@ describe('DetalleViaje', () => {
     expect(screen.getByTestId('mapa-viaje')).toBeInTheDocument();
   });
 
+  it('un viaje con_problemas pide la última ubicación y el historial y dibuja el camión (FE-16)', async () => {
+    viajeApi.getById.mockResolvedValue({ ...EXISTING_VIAJE, estado: 'con_problemas' });
+
+    renderWithProviders(<Route path="/viajes/:id" component={DetalleViaje} />, {
+      route: '/viajes/42',
+    });
+
+    const mapa = await screen.findByTestId('mapa-viaje');
+    await waitFor(() => expect(mapa.querySelector('.tabler-icon-truck')).not.toBeNull());
+    expect(trackingApi.getUltimaUbicacion).toHaveBeenCalledWith('42');
+    expect(trackingApi.getHistorial).toHaveBeenCalledWith('42');
+  });
+
   it('un 404 muestra "Viaje no encontrado" con link al listado, sin Reintentar ni reintentos automáticos (SHG-FE-104)', async () => {
     viajeApi.getById.mockRejectedValue(
       Object.assign(new Error('Not found'), { response: { status: 404 } }),

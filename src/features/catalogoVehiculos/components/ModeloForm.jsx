@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   Box,
   Button,
@@ -9,26 +8,24 @@ import {
   Select,
   SimpleGrid,
   Stack,
-  Text,
   TextInput,
   Title,
 } from "@mantine/core";
-import { IconCalendar, IconCar, IconTag, IconX } from "@tabler/icons-react";
-import { modals } from "@mantine/modals";
-import { notifications } from "@mantine/notifications";
+import { IconCalendar, IconCar, IconTag } from "@tabler/icons-react";
 
 import PageFooter from "@components/PageFooter";
 import { useFieldSize } from "@components/useFieldSize";
 import { useIsMobile } from "@hooks/useIsMobile";
-import { SALIR_SIN_GUARDAR, REINTENTAR_MAS_TARDE, FORMULARIO_INVALIDO } from "@copy/common";
-import { marcaApi } from "../api/catalogoVehiculos.api";
+import { useConfirmarSalida } from "@hooks/useConfirmarSalida";
+import { useAvisoDeError, useMarcas } from "@hooks/useCatalogos";
+import { notificarFormularioInvalido } from "@utils/notificarFormularioInvalido";
 
 const currentYear = new Date().getFullYear();
 
 /**
  * Formulario reutilizable de crear/editar Modelo (`ModeloReqDTO { nombre,
  * marcaID, anio }`, `ENDPOINTS.md` §12). Igual patrón de `VehiculoForm`
- * (select de marca cargado on-mount + footer canónico `SHG-FE-036`).
+ * (select de marca desde el catálogo + footer canónico `SHG-FE-036`).
  *
  * @param {Object} props
  * @param {Object} props.form - Instancia de useForm de Mantine
@@ -38,68 +35,14 @@ const currentYear = new Date().getFullYear();
  * @param {boolean} [props.isEdit]
  */
 const ModeloForm = ({ form, onSubmit, loading, onCancel, isEdit = false }) => {
-  const [catalogsLoading, setCatalogsLoading] = useState(true);
-  const [marcas, setMarcas] = useState([]);
-
-  useEffect(() => {
-    const loadMarcas = async () => {
-      try {
-        setCatalogsLoading(true);
-        const marcasRes = await marcaApi.getAll();
-
-        setMarcas(
-          marcasRes.map((m) => ({
-            value: m.id.toString(),
-            label: m.nombre,
-          }))
-        );
-      } catch (error) {
-        console.error("Error cargando marcas:", error);
-        notifications.show({
-          title: "No se pudieron cargar las marcas",
-          message: REINTENTAR_MAS_TARDE,
-          color: "red",
-        });
-      } finally {
-        setCatalogsLoading(false);
-      }
-    };
-
-    loadMarcas();
-  }, []);
+  const { opciones: marcas, error: errorMarcas, isLoading: catalogsLoading } = useMarcas();
+  useAvisoDeError(errorMarcas, "No se pudieron cargar las marcas");
 
   const size = useFieldSize();
   const isMobile = useIsMobile();
 
-  const handleInvalid = (errors) => {
-    const firstError = Object.values(errors).find(Boolean);
-    notifications.show({
-      color: "red",
-      title: FORMULARIO_INVALIDO.titulo,
-      message: firstError || FORMULARIO_INVALIDO.mensaje,
-      icon: <IconX />,
-    });
-  };
-
-  const handleCancel = () => {
-    if (!form.isDirty()) {
-      onCancel();
-      return;
-    }
-
-    modals.openConfirmModal({
-      title: SALIR_SIN_GUARDAR.titulo,
-      fullScreen: isMobile,
-      children: (
-        <Text size="sm">{SALIR_SIN_GUARDAR.mensaje}</Text>
-      ),
-      labels: { confirm: SALIR_SIN_GUARDAR.salir, cancel: SALIR_SIN_GUARDAR.seguir },
-      confirmProps: { color: "red" },
-      cancelProps: { variant: "subtle" },
-      groupProps: { gap: "xs" },
-      onConfirm: onCancel,
-    });
-  };
+  const confirmarSalida = useConfirmarSalida(onCancel, { fullScreen: isMobile });
+  const handleCancel = () => confirmarSalida(form.isDirty());
 
   return (
     <Box pos="relative">
@@ -109,7 +52,7 @@ const ModeloForm = ({ form, onSubmit, loading, onCancel, isEdit = false }) => {
         loaderProps={{ type: "bars" }}
       />
 
-      <form onSubmit={form.onSubmit(onSubmit, handleInvalid)} noValidate>
+      <form onSubmit={form.onSubmit(onSubmit, notificarFormularioInvalido)} noValidate>
         <Card>
           <Stack gap="md">
             <Group gap="0.75rem">
@@ -154,16 +97,16 @@ const ModeloForm = ({ form, onSubmit, loading, onCancel, isEdit = false }) => {
             </SimpleGrid>
           </Stack>
         </Card>
+        {/* El footer va dentro del `<form>` para que Enter envíe (submit nativo). */}
+        <PageFooter>
+          <Button variant="light" color="red" onClick={handleCancel} disabled={loading}>
+            Cancelar
+          </Button>
+          <Button type="submit" loading={loading}>
+            {isEdit ? "Guardar cambios" : "Crear modelo"}
+          </Button>
+        </PageFooter>
       </form>
-
-      <PageFooter>
-        <Button variant="light" color="red" onClick={handleCancel} disabled={loading}>
-          Cancelar
-        </Button>
-        <Button loading={loading} onClick={() => form.onSubmit(onSubmit, handleInvalid)()}>
-          {isEdit ? "Guardar cambios" : "Crear modelo"}
-        </Button>
-      </PageFooter>
     </Box>
   );
 };

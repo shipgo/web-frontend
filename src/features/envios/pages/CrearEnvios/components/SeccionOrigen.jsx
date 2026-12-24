@@ -17,7 +17,6 @@ import {
   Tooltip,
 } from "@mantine/core";
 import { useEffect, useRef, useState } from "react";
-import { notifications } from "@mantine/notifications";
 import { IconCurrentLocation, IconMapPin, IconRefresh } from "@tabler/icons-react";
 import { Marker } from "react-map-gl/mapbox";
 
@@ -25,33 +24,23 @@ import MapCard from "@features/mapa/components/MapCard";
 import { useFieldSize } from "@components/useFieldSize";
 import { useIsMobile } from "@hooks/useIsMobile";
 import ScreenContainer from "@components/ScreenContainer";
-import { provinciaApi, localidadApi } from "@api";
-import { REINTENTAR_MAS_TARDE } from "@copy/common";
+import { useAvisoDeError, useLocalidades, useProvincias } from "@hooks/useCatalogos";
+import { normalizarBusqueda } from "@utils/text";
+import { DEFAULT_CENTER } from "@constants/map";
 import { TIPO_ENTREGA, TIPO_ENTREGA_OPTIONS } from "@features/envios/constants";
 import { useEnvioFormContext } from "../contexts/CrearEnvioContext";
 import { useAddressAutofill } from "../hooks/useAddressAutofill";
 import { useSucursalesParaEntrega } from "../hooks/useSucursalesParaEntrega";
 
-const DEFAULT_CENTER = { lat: -32.40949761013196, lng: -63.24437044777056 };
-
-const normalizeText = (text) => {
-  if (!text || typeof text !== "string") return "";
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .trim();
-};
-
 const matchByName = (options, name) => {
-  const normalized = normalizeText(name);
+  const normalized = normalizarBusqueda(name).trim();
   if (!normalized) return null;
   return (
-    options.find((option) => normalizeText(option.label) === normalized) ??
+    options.find((option) => normalizarBusqueda(option.label).trim() === normalized) ??
     options.find(
       (option) =>
-        normalizeText(option.label).includes(normalized) ||
-        normalized.includes(normalizeText(option.label)),
+        normalizarBusqueda(option.label).trim().includes(normalized) ||
+        normalized.includes(normalizarBusqueda(option.label).trim()),
     ) ??
     null
   );
@@ -102,60 +91,21 @@ const SeccionOrigen = ({ destinoBloqueado = false }) => {
     () => form.values.coordenadas ?? DEFAULT_CENTER,
   );
 
-  const [provincias, setProvincias] = useState([]);
-  const [localidades, setLocalidades] = useState([]);
+  const { opciones: provincias, error: errorProvincias } = useProvincias();
+  const { opciones: localidades, error: errorLocalidades } = useLocalidades(form.values.provinciaID);
+  useAvisoDeError(errorProvincias, "No se pudieron cargar las provincias");
+  useAvisoDeError(errorLocalidades, "No se pudieron cargar las localidades");
+  // Localidad del autocompletado que espera a que llegue el catálogo de su provincia.
   const pendingLocalidadMatch = useRef(null);
 
-  // Provincias: se cargan una sola vez.
   useEffect(() => {
-    provinciaApi
-      .getAll()
-      .then((data) =>
-        setProvincias(
-          (data ?? []).map((p) => ({ value: String(p.id), label: p.nombre })),
-        ),
-      )
-      .catch(() => {
-        notifications.show({
-          title: "No se pudieron cargar las provincias",
-          message: REINTENTAR_MAS_TARDE,
-          color: "red",
-        });
-      });
-  }, []);
-
-  // Localidades: dependen de la provincia seleccionada (manual o autocompletada).
-  useEffect(() => {
-    const provinciaID = form.values.provinciaID;
-    if (!provinciaID) {
-      setLocalidades([]);
-      return;
-    }
-
-    localidadApi
-      .getByProvincia(provinciaID)
-      .then((data) => {
-        const options = (data ?? []).map((l) => ({
-          value: String(l.id),
-          label: l.nombre,
-        }));
-        setLocalidades(options);
-
-        if (pendingLocalidadMatch.current) {
-          const matched = matchByName(options, pendingLocalidadMatch.current);
-          if (matched) form.setFieldValue("localidadID", matched.value);
-          pendingLocalidadMatch.current = null;
-        }
-      })
-      .catch(() => {
-        notifications.show({
-          title: "No se pudieron cargar las localidades",
-          message: REINTENTAR_MAS_TARDE,
-          color: "red",
-        });
-      });
+    const pendiente = pendingLocalidadMatch.current;
+    if (!pendiente || pendiente.provinciaID !== form.values.provinciaID || localidades.length === 0) return;
+    const matched = matchByName(localidades, pendiente.nombre);
+    if (matched) form.setFieldValue("localidadID", matched.value);
+    pendingLocalidadMatch.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.values.provinciaID]);
+  }, [localidades, form.values.provinciaID]);
 
   const {
     autocompleteData,
@@ -183,15 +133,20 @@ const SeccionOrigen = ({ destinoBloqueado = false }) => {
         // No pudimos ubicar la provincia en el catálogo: se elige manualmente.
         form.setFieldValue("provinciaID", "");
         form.setFieldValue("localidadID", "");
-        setLocalidades([]);
+        pendingLocalidadMatch.current = null;
         return;
       }
 
       if (matchedProvincia.value === form.values.provinciaID) {
+        // Si el catálogo todavía no llegó, la que espera es la de esta selección.
+        pendingLocalidadMatch.current =
+          localidades.length === 0
+            ? { provinciaID: matchedProvincia.value, nombre: localidadName }
+            : null;
         const matchedLocalidad = matchByName(localidades, localidadName);
         form.setFieldValue("localidadID", matchedLocalidad?.value ?? "");
       } else {
-        pendingLocalidadMatch.current = localidadName;
+        pendingLocalidadMatch.current = { provinciaID: matchedProvincia.value, nombre: localidadName };
         form.setFieldValue("provinciaID", matchedProvincia.value);
         form.setFieldValue("localidadID", "");
       }

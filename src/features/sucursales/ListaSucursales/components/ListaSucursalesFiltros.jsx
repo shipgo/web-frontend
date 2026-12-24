@@ -2,12 +2,11 @@ import { useRef } from "react";
 
 import { useForm } from "@mantine/form";
 import { useDebouncedCallback } from "@mantine/hooks";
-import { Card, Flex, TextInput } from "@mantine/core";
+import { TextInput } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 
-import FilterSheet from "@components/FilterSheet";
+import FiltersCard from "@components/FiltersCard";
 import { useFieldSize } from "@components/useFieldSize";
-import { useIsMobile } from "@hooks/useIsMobile";
 
 const DEFAULT_VALUES = { nombre: "", email: "", telefono: "", direccion: "" };
 
@@ -20,7 +19,6 @@ const formatValues = (values) =>
 
 const ListaSucursalesFiltros = ({ onFiltersChange, resultsCount }) => {
   const size = useFieldSize();
-  const isMobile = useIsMobile();
   const lastValuesRef = useRef(DEFAULT_VALUES);
 
   const debounceChange = useDebouncedCallback((values) => {
@@ -82,30 +80,17 @@ const ListaSucursalesFiltros = ({ onFiltersChange, resultsCount }) => {
     />
   );
 
-  if (isMobile) {
-    return (
-      <FilterSheet
-        search={nombreField}
-        activeCount={Object.keys(formatValues(form.values)).length}
-        resultsCount={resultsCount}
-        onClear={handleClear}
-      >
-        {emailField}
-        {telefonoField}
-        {direccionField}
-      </FilterSheet>
-    );
-  }
-
   return (
-    <Card component="search">
-      <Flex gap="md">
-        {nombreField}
-        {emailField}
-        {telefonoField}
-        {direccionField}
-      </Flex>
-    </Card>
+    <FiltersCard
+      search={nombreField}
+      activeCount={Object.keys(formatValues(form.values)).length}
+      resultsCount={resultsCount}
+      onClear={handleClear}
+    >
+      {emailField}
+      {telefonoField}
+      {direccionField}
+    </FiltersCard>
   );
 };
 

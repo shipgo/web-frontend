@@ -10,6 +10,7 @@ import { MAX_503_RETRIES } from '@config/retry503';
 import { BUSY_MESSAGE } from '@domain/apiError';
 
 import CrearMarca from './index';
+import { TestQueryProvider } from '../../../test/TestQueryProvider';
 
 // SHG-FE-131: integración formulario ↔ interceptor real de `restclient` (sin
 // mockear la API). `Retry-After: 0` para no depender de timers en el form; las
@@ -32,11 +33,11 @@ const ok = (config) =>
 
 const renderForm = () =>
   render(
-    <MantineProvider>
+    <TestQueryProvider><MantineProvider>
       <AppShell footer={{ height: 60 }}>
         <CrearMarca />
       </AppShell>
-    </MantineProvider>,
+    </MantineProvider></TestQueryProvider>,
   );
 
 const submit = async () => {

@@ -225,6 +225,37 @@ describe("EditarEnvio", () => {
     ).toBeInTheDocument();
   });
 
+  it("FE-17: 400 mixto (campo de raíz + destino.campo) marca ambos campos en su input", async () => {
+    // Mismo caso que "maneja 400 mixto" de CrearEnvios: sin stripPrefix "destino"
+    // el campo `destino.numeroCalle` no se pela y su error no llega al input.
+    const user = userEvent.setup();
+    envioApi.update.mockRejectedValue({
+      response: {
+        status: 400,
+        data: {
+          message: "Validación fallida",
+          fields: [
+            { field: "nombre", error: "El nombre es requerido" },
+            { field: "destino.numeroCalle", error: "El número de calle es requerido" },
+          ],
+        },
+      },
+    });
+
+    renderEditarEnvio();
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^nombre/i)).toHaveValue("Juan");
+    });
+
+    await user.click(screen.getByRole("button", { name: /guardar cambios/i }));
+
+    await waitFor(() => expect(envioApi.update).toHaveBeenCalledTimes(1));
+
+    expect(await screen.findByText("El nombre es requerido")).toBeInTheDocument();
+    expect(await screen.findByText("El número de calle es requerido")).toBeInTheDocument();
+  });
+
   it("centra el mapa en las coordenadas del envío precargado, no en DEFAULT_CENTER (SHG-FE-078)", async () => {
     renderEditarEnvio();
 

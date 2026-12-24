@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { Stack } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
@@ -11,7 +11,8 @@ import { schemaResolver } from "@mantine/form";
 
 import { applyApiError } from "@domain/apiError";
 
-import { envioApi, categoriaApi } from "@api";
+import { envioApi } from "@api";
+import { useAvisoDeError, useCategorias } from "@hooks/useCatalogos";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
 import { EnvioFormProvider, useEnvioForm } from "./contexts/CrearEnvioContext";
 import { CREAR_ENVIO_SCHEMA, INITIAL_VALUES } from "./constants/schema";
@@ -24,31 +25,14 @@ import { buildEnvioReqDTO } from "../../utils";
 const CrearEnvios = () => {
   const [, navigate] = useLocation();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [categorias, setCategorias] = useState([]);
+  const { opciones: categorias, error: errorCategorias } = useCategorias();
+  useAvisoDeError(errorCategorias, "No se pudieron cargar las categorías", { icon: <IconX /> });
 
   const form = useEnvioForm({
     mode: "controlled",
     initialValues: INITIAL_VALUES,
     validate: schemaResolver(CREAR_ENVIO_SCHEMA, { sync: true }),
   });
-
-  useEffect(() => {
-    categoriaApi
-      .getAll()
-      .then((data) =>
-        setCategorias(
-          (data ?? []).map((c) => ({ value: String(c.id), label: c.nombre })),
-        ),
-      )
-      .catch(() => {
-        notifications.show({
-          title: "No se pudieron cargar las categorías",
-          message: REINTENTAR_MAS_TARDE,
-          color: "red",
-          icon: <IconX />,
-        });
-      });
-  }, []);
 
   const handleSubmit = form.onSubmit(async (values) => {
     setIsSubmitting(true);

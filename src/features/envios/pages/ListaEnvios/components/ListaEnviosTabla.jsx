@@ -1,15 +1,14 @@
-import { useLocation } from 'wouter';
 import { Avatar, Badge, Checkbox, Group, Stack, Table, Text } from '@mantine/core';
 import { timeFromNow, toLocalDate } from '@utils/dates';
-import { EnlaceFila, FilaClickable, RowActionsMenu } from '@components';
+import { EnlaceFila, FilaClickable } from '@components';
 import { estadoBadge } from '@domain/estados';
+import { formatDestinoEnvio, getFechaAlta } from '@features/envios/utils';
+import { TIPO_ENTREGA } from '@features/envios/constants';
 
-import { useDeleteEnvio } from '../hooks/useDeleteEnvio';
-import { getActionsForRow, getFechaAlta } from './envioRowHelpers';
+import { useEnvioRowActions } from '../hooks/useEnvioRowActions';
 
 const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRefresh }) => {
-  const [, navigate] = useLocation();
-  const { confirmDelete } = useDeleteEnvio(onRefresh);
+  const getActions = useEnvioRowActions(onRefresh);
 
   const allSelected = items.length > 0 && items.every((i) => selectedIds.has(i.id));
   const indeterminate = !allSelected && items.some((i) => selectedIds.has(i.id));
@@ -28,7 +27,7 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
             />
           </Table.Th>
           <Table.Th>Código</Table.Th>
-          <Table.Th>Remitente</Table.Th>
+          <Table.Th>Destinatario</Table.Th>
           <Table.Th>Destino</Table.Th>
           <Table.Th>Fecha de creación</Table.Th>
           <Table.Th>Estado</Table.Th>
@@ -43,11 +42,14 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
           const localidad = destino.localidad ?? {};
           const provincia = localidad.provincia ?? {};
           const direccion = [destino.nombreCalle, destino.numeroCalle].filter(Boolean).join(' ');
+          // FE-09: un retiro en sucursal no trae `destino`; se muestra la sucursal.
+          const esRetiro = envio.tipoEntrega === TIPO_ENTREGA.SUCURSAL;
+          const localidadRetiro = envio.sucursalEntrega?.puntoEntrega?.localidad ?? {};
+          const provinciaRetiro = localidadRetiro.provincia ?? {};
           const fechaAlta = getFechaAlta(envio);
           const estadoInfo = estadoBadge('envio', estado);
 
           const href = `~/envios/${id}`;
-          const verDetalle = () => navigate(href);
 
           return (
             <FilaClickable
@@ -79,12 +81,22 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
               </Table.Td>
 
               <Table.Td>
-                <Stack gap={0}>
-                  <Text size="sm">{direccion || '-'}</Text>
-                  <Text size="xs" fw={600}>
-                    {[localidad.nombre, provincia.nombre].filter(Boolean).join(', ') || '-'}
-                  </Text>
-                </Stack>
+                {esRetiro ? (
+                  <Stack gap={0}>
+                    <Text size="sm">{formatDestinoEnvio(envio)}</Text>
+                    {/* Igual que una entrega a domicilio: "localidad, provincia". */}
+                    <Text size="xs" fw={600}>
+                      {[localidadRetiro.nombre, provinciaRetiro.nombre].filter(Boolean).join(', ') || '-'}
+                    </Text>
+                  </Stack>
+                ) : (
+                  <Stack gap={0}>
+                    <Text size="sm">{direccion || '-'}</Text>
+                    <Text size="xs" fw={600}>
+                      {[localidad.nombre, provincia.nombre].filter(Boolean).join(', ') || '-'}
+                    </Text>
+                  </Stack>
+                )}
               </Table.Td>
 
               <Table.Td>
@@ -109,22 +121,7 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
               </Table.Td>
 
               <Table.Td data-sin-navegacion>
-                <RowActionsMenu
-                  actions={getActionsForRow(envio, {
-                    onVerDetalles: verDetalle,
-                    onImprimirEtiqueta: () => navigate(`~/envios/${id}/etiqueta`),
-                    onEditar: () => navigate(`~/envios/editar/${id}`),
-                    onEliminar: () => confirmDelete(envio),
-                    // Ruta absoluta (`~`): `/mapa` no está anidado bajo
-                    // `/envios` — misma navegación que "Monitorear" en
-                    // `ListaViajesTabla` (SHG-FE-096); el mapa lee `?viaje=`
-                    // y preselecciona/centra ese viaje
-                    // (`useSeleccionarViajeDeQueryParam`).
-                    onLocalizar: (viajeId) => navigate(`~/mapa?viaje=${viajeId}`),
-                  })}
-                  width={160}
-                  ariaLabel={`Acciones de ${codigoSeguimiento}`}
-                />
+                {getActions(envio)}
               </Table.Td>
             </FilaClickable>
           );

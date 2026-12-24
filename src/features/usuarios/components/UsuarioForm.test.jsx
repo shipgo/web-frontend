@@ -15,10 +15,11 @@ vi.mock("@api", () => ({
   sucursalApi: { getAll: vi.fn() },
   authorityApi: { getAll: vi.fn() },
   catalogsApi: { getTiposDocumento: vi.fn(), getSexos: vi.fn() },
-  locationApi: { getProvincias: vi.fn(), getLocalidadesByProvincia: vi.fn() },
+  provinciaApi: { getAll: vi.fn() },
+  localidadApi: { getByProvincia: vi.fn() },
 }));
 
-import { sucursalApi, authorityApi, catalogsApi, locationApi } from "@api";
+import { sucursalApi, authorityApi, catalogsApi, provinciaApi } from "@api";
 import { useAuthStore, Usuario } from "@stores/auth.store";
 import UsuarioForm from "./UsuarioForm";
 
@@ -81,7 +82,7 @@ describe("UsuarioForm — roles y sucursal (CONTRACTS.md §3)", () => {
     authorityApi.getAll.mockResolvedValue(ALL_AUTHORITIES);
     catalogsApi.getTiposDocumento.mockResolvedValue([]);
     catalogsApi.getSexos.mockResolvedValue([]);
-    locationApi.getProvincias.mockResolvedValue([]);
+    provinciaApi.getAll.mockResolvedValue([]);
     sucursalApi.getAll.mockResolvedValue([
       { id: 1, nombre: "Sucursal Centro" },
       { id: 2, nombre: "Sucursal Norte" },

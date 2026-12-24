@@ -27,10 +27,10 @@ const rejectWith401 = (config) =>
     Object.assign(new Error('401'), { config, response: { status: 401, data: {}, config } }),
   );
 
-const setPath = (pathname) => {
+const setPath = (pathname, search = '') => {
   Object.defineProperty(window, 'location', {
     configurable: true,
-    value: { pathname, href: pathname, search: '' },
+    value: { pathname, href: `${pathname}${search}`, search, origin: originalLocation.origin },
   });
 };
 
@@ -60,7 +60,15 @@ describe('restclient — 401 con refresh fallido (SHG-FE-104)', () => {
   it('en una ruta protegida real sí redirige a /login', async () => {
     setPath('/envios/1');
     await expect(restclient.get('/envios/1')).rejects.toBeTruthy();
-    expect(window.location.href).toBe('/login');
+    expect(window.location.href).toBe('/login?redirect=%2Fenvios%2F1');
+  });
+
+  it('el redirect conserva la query de la pantalla', async () => {
+    setPath('/envios', '?page=2&estado=creado');
+    await expect(restclient.get('/envios')).rejects.toBeTruthy();
+    expect(window.location.href).toBe(
+      `/login?redirect=${encodeURIComponent('/envios?page=2&estado=creado')}`,
+    );
   });
 });
 
@@ -156,7 +164,7 @@ describe('restclient — timeouts y errores de conexión (SHG-FE-110)', () => {
       setPath('/envios/1');
       withRefreshFailure(httpError(status));
       await expect(restclient.get('/envios/1')).rejects.toBeTruthy();
-      expect(window.location.href).toBe('/login');
+      expect(window.location.href).toBe('/login?redirect=%2Fenvios%2F1');
     },
   );
 });

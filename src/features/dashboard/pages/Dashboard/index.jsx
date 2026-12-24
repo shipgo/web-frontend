@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react';
 
+// Acá y no en `main.jsx`: sólo el dashboard tiene gráficos.
+import '@mantine/charts/styles.css';
+
 import { Button, Flex, Grid, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import {
   IconAlertTriangle,

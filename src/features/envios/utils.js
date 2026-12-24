@@ -195,3 +195,7 @@ export const buildEnvioReqDTO = (values, destinoExtra = {}) => {
  * `editable === false` la bloquea.
  */
 export const esEnvioEditable = (envio) => envio?.editable !== false;
+
+/** Fecha de alta = `historialEstado` con `estado === 'creado'` (CONTRACTS.md §4 / SHG-BE-004). */
+export const getFechaAlta = (envio) =>
+  (envio.historialEstado ?? []).find((h) => h.estado === 'creado')?.fechaHoraInicio ?? null;

@@ -1,18 +1,18 @@
-import { Fragment, useEffect } from "react";
-import { useLocation } from "wouter";
-import { Card, Flex, Pagination, Text } from "@mantine/core";
-import { useSet } from "@mantine/hooks";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidarSucursales } from "@hooks/useCatalogos";
+import { useState } from "react";
 
 import PageContainer from "@components/PageContainer";
 import ResponsiveList from "@components/ResponsiveList";
 import ListCard from "@components/ListCard";
-import ResultsCounter from "@components/ResultsCounter";
+import ListContainer from "@components/ListContainer";
+import ListFooter from "@components/ListFooter";
 import RowActionsMenu from "@components/RowActionsMenu";
 import SelectionBanner from "@components/SelectionBanner";
 
-import { useIsMobile } from "@hooks/useIsMobile";
 import { useBulkDelete } from "@hooks/useBulkDelete";
 import { useExportSelectedCsv } from "@hooks/useExportSelectedCsv";
+import { useSeleccionFilas } from "@hooks/useSeleccionFilas";
 import { listaEstados } from "@copy/common";
 
 import { sucursalApi } from "../api/sucursales.api";
@@ -20,17 +20,16 @@ import { sucursalApi } from "../api/sucursales.api";
 import ListaSucursalesHeader from "./components/ListaSucursalesHeader";
 import ListaSucursalesFiltros from "./components/ListaSucursalesFiltros";
 import ListaSucursalesTabla from "./components/ListaSucursalesTabla";
-import { ACTIONS } from "./components/actions";
 
-import { useDeleteSucursal } from "./hooks/useDeleteSucursal";
 import { useGetSucursales } from "./hooks/useGetSucursales";
+import { useSucursalRowActions } from "./hooks/useSucursalRowActions";
 import { SUCURSALES_CSV_COLUMNS } from "./listaSucursales.csv";
 
 const ESTADOS_LISTA = listaEstados({ singular: 'sucursal', plural: 'sucursales', genero: 'f' });
 
 const PAGE_LIMIT = 10;
 
-const renderCard = (item, { selected, onToggle, actions }) => {
+const renderCard = (item, { selected, onToggle, actions, onClick }) => {
   const nombre = item.nombre || "Sin nombre";
   const punto = item.puntoEntrega || {};
   const direccion =
@@ -49,6 +48,7 @@ const renderCard = (item, { selected, onToggle, actions }) => {
       onToggle={onToggle}
       selectLabel={`Seleccionar ${nombre}`}
       actions={actions}
+      onClick={onClick}
       lines={[
         { label: "Dirección", value: direccion },
         { label: "Provincia", value: provincia },
@@ -66,14 +66,18 @@ const ListaSucursales = () => {
     refetchSucursales,
     setPage,
     setFilters,
+    clearFilters,
     params: { filters, page },
   } = useGetSucursales(PAGE_LIMIT);
 
-  const selectedIds = useSet();
+  // Remontar los filtros al limpiar: su form es interno y conservaría los valores viejos.
+  const [filtrosKey, setFiltrosKey] = useState(0);
+  const handleClearFilters = () => {
+    clearFilters();
+    setFiltrosKey((k) => k + 1);
+  };
 
-  useEffect(() => {
-    selectedIds.clear();
-  }, [data.results]);
+  const { selectedIds, seleccionados, onToggle, onToggleAll, limpiar } = useSeleccionFilas(data.results);
 
   const { exportarSeleccionados } = useExportSelectedCsv({
     columns: SUCURSALES_CSV_COLUMNS,
@@ -81,6 +85,7 @@ const ListaSucursales = () => {
     entidadLabel: "sucursales",
   });
 
+  const queryClient = useQueryClient();
   const { confirmBulkDelete } = useBulkDelete({
     deleteFn: (id) => sucursalApi.delete(id),
     singular: "sucursal",
@@ -88,64 +93,44 @@ const ListaSucursales = () => {
     getLabel: (item) => item.nombre || "Sin nombre",
     onSettled: () => {
       refetchSucursales();
-      selectedIds.clear();
+      invalidarSucursales(queryClient);
+      limpiar();
     },
   });
 
-  const onToggle = (id) => (selectedIds.has(id) ? selectedIds.delete(id) : selectedIds.add(id));
-  const onToggleAll = () => {
-    if (data.results?.every((i) => selectedIds.has(i.id))) {
-      data.results.forEach((i) => selectedIds.delete(i.id));
-    } else {
-      data.results?.forEach((i) => selectedIds.add(i.id));
-    }
-  };
-
-  const showPagination = data.total > PAGE_LIMIT;
-
-  const isMobile = useIsMobile();
-  const [, navigate] = useLocation();
-  const { openDeleteModal } = useDeleteSucursal(refetchSucursales);
-  const ListWrapper = isMobile ? Fragment : Card;
-
-  const handleAction = (label, item) => {
-    if (label === "Ver detalles") navigate(`~/sucursales/${item.id}`);
-    else if (label === "Editar") navigate(`~/sucursales/${item.id}/editar`);
-    else if (label === "Eliminar") openDeleteModal(item);
-  };
-
-  const getActions = (item) => (
-    <RowActionsMenu
-      ariaLabel={`Acciones de ${item.nombre || "Sin nombre"}`}
-      actions={ACTIONS.map(({ name, items }) => ({
-        name,
-        items: items.map((action) => ({ ...action, onClick: () => handleAction(action.label, item) })),
-      }))}
-    />
-  );
+  const { getActions, verDetalle } = useSucursalRowActions(refetchSucursales);
 
   return (
     <PageContainer>
       <ListaSucursalesHeader />
 
-      <ListaSucursalesFiltros onFiltersChange={setFilters} resultsCount={data.total} />
+      <ListaSucursalesFiltros
+        key={filtrosKey}
+        onFiltersChange={setFilters}
+        resultsCount={data.total}
+      />
 
       <SelectionBanner
         count={selectedIds.size}
         singular="sucursal seleccionada"
         plural="sucursales seleccionadas"
-        onClear={() => selectedIds.clear()}
+        onClear={limpiar}
         onExport={() => exportarSeleccionados(data.results, selectedIds)}
-        onDelete={() => confirmBulkDelete((data.results ?? []).filter((item) => selectedIds.has(item.id)))}
+        onDelete={() => confirmBulkDelete(seleccionados)}
       />
 
-      <ListWrapper>
+      <ListContainer>
         <ResponsiveList
           items={data.results}
           selectedIds={selectedIds}
           onToggle={onToggle}
-          getActions={getActions}
-          renderCard={renderCard}
+          getActions={(item) => (
+            <RowActionsMenu
+              ariaLabel={`Acciones de ${item.nombre || "Sin nombre"}`}
+              actions={getActions(item)}
+            />
+          )}
+          renderCard={(item, ctx) => renderCard(item, { ...ctx, onClick: () => verDetalle(item) })}
           onLoading={{ show: isLoading, description: "Cargando sucursales..." }}
           onError={{
             show: isError,
@@ -161,6 +146,7 @@ const ListaSucursales = () => {
             show: data.total === 0 && Object.keys(filters).length > 0,
             title: ESTADOS_LISTA.sinResultadosTitulo,
             description: ESTADOS_LISTA.sinResultadosDescripcion,
+            onClick: handleClearFilters,
           }}
         >
           <ListaSucursalesTabla
@@ -171,33 +157,16 @@ const ListaSucursales = () => {
             onRefresh={refetchSucursales}
           />
         </ResponsiveList>
-      </ListWrapper>
+      </ListContainer>
 
-      {isMobile ? (
-        <ResultsCounter
-          amount={data.total}
-          limit={PAGE_LIMIT}
-          currentPage={page}
-          isLoading={isLoading}
-          onRefresh={refetchSucursales}
-          onPageChange={setPage}
-          totalPages={Math.ceil(data.total / PAGE_LIMIT) || 1}
-        />
-      ) : (
-        <Flex align="center">
-          <Pagination
-            value={page}
-            onChange={setPage}
-            total={Math.ceil(data.total / PAGE_LIMIT) || 1}
-            disabled={!showPagination}
-          />
-          <Text c="dimmed" ml="auto">
-            {data.total > 0
-              ? `Mostrando ${(page - 1) * PAGE_LIMIT + 1} - ${Math.min(page * PAGE_LIMIT, data.total)} de ${data.total} resultados`
-              : "0 resultados"}
-          </Text>
-        </Flex>
-      )}
+      <ListFooter
+        total={data.total}
+        page={page}
+        pageSize={PAGE_LIMIT}
+        onPageChange={setPage}
+        onRefresh={refetchSucursales}
+        isLoading={isLoading}
+      />
     </PageContainer>
   );
 };

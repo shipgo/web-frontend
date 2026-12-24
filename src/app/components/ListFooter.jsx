@@ -1,6 +1,7 @@
 import { Flex, Pagination, Text } from '@mantine/core';
 
 import { useIsMobile } from '@hooks/useIsMobile';
+import { usePaginaEnRango } from '@hooks/usePaginaEnRango';
 import ResultsCounter from './ResultsCounter';
 
 /**
@@ -19,11 +20,13 @@ import ResultsCounter from './ResultsCounter';
  * @param {number} [props.pageSize] Filas por página (default 10).
  * @param {(page: number) => void} props.onPageChange
  * @param {() => void} [props.onRefresh] Botón "Actualizar" (sólo mobile).
- * @param {boolean} [props.isLoading] Esqueleto del contador en la primera carga (mobile).
+ * @param {boolean} [props.isLoading] Carga en curso: esqueleto del contador en la primera carga (mobile)
+ *   y no se corrige una página fuera de rango.
  */
 const ListFooter = ({ total, page, pageSize = 10, onPageChange, onRefresh, isLoading }) => {
   const isMobile = useIsMobile();
   const totalPages = Math.ceil(total / pageSize) || 1;
+  usePaginaEnRango({ total, page, pageSize, isLoading, onPageChange });
 
   if (isMobile) {
     return (

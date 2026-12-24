@@ -8,6 +8,20 @@ import { VirtuosoItem } from "@components/VirtuosoListA11y";
 import ItemPaquete from "./ItemPaquete";
 import { useFormContext } from "../contexts/EnviosFormContext";
 
+// FE-24: a nivel de módulo, para que Virtuoso no los monte de nuevo en cada render.
+const EmptyPlaceholder = () => (
+  <ScreenContainer
+    styleProps={{ h: "100%" }}
+    onEmptyData={{
+      show: true,
+      title: "No hay envíos seleccionados",
+      description: "Todavía no agregaste envíos. Elegilos de la lista de pendientes.",
+    }}
+  />
+);
+
+const COMPONENTS = { Item: VirtuosoItem, EmptyPlaceholder };
+
 const ListadoEnviosEnViaje = ({
   filteredPackages,
   groupCounts,
@@ -63,19 +77,7 @@ const ListadoEnviosEnViaje = ({
           />
         </SelectableItemList>
       )}
-      components={{
-        Item: VirtuosoItem,
-        EmptyPlaceholder: () => (
-          <ScreenContainer
-            styleProps={{ h: "100%" }}
-            onEmptyData={{
-              show: true,
-              title: "No hay envíos seleccionados",
-              description: "Todavía no agregaste envíos. Elegilos de la lista de pendientes.",
-            }}
-          />
-        ),
-      }}
+      components={COMPONENTS}
     />
   );
 };

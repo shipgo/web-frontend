@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { AppShell, MantineProvider } from "@mantine/core";
 
 import CrearModelo from "./index";
+import { TestQueryProvider } from "../../../test/TestQueryProvider";
 
 const mockSave = vi.fn();
 const mockGetAllMarcas = vi.fn();
@@ -29,9 +30,9 @@ vi.mock("@api/vehiculo.api", () => ({
 
 const renderWithProviders = (ui) =>
   render(
-    <MantineProvider>
+    <TestQueryProvider><MantineProvider>
       <AppShell footer={{ height: 60 }}>{ui}</AppShell>
-    </MantineProvider>
+    </MantineProvider></TestQueryProvider>
   );
 
 describe("CrearModelo", () => {
@@ -87,5 +88,23 @@ describe("CrearModelo", () => {
     expect((await screen.findAllByText(mensaje)).length).toBeGreaterThan(0);
     expect(anioInput).toHaveValue(anio);
     expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  it("FE-39: Enter en un campo de texto guarda una sola vez", async () => {
+    const user = userEvent.setup();
+    mockSave.mockReturnValue(new Promise(() => {}));
+    renderWithProviders(<CrearModelo />);
+    await waitFor(() => expect(mockGetAllMarcas).toHaveBeenCalled());
+
+    await user.click(screen.getByRole("combobox", { name: /^Marca/ }));
+    await user.click(await screen.findByText("Mercedes-Benz"));
+    const anio = screen.getByLabelText(/^Año/);
+    await user.clear(anio);
+    await user.type(anio, "2020");
+    const nombre = screen.getByLabelText(/^Nombre/);
+    await user.type(nombre, "Sprinter{Enter}");
+    await user.type(nombre, "{Enter}");
+
+    expect(mockSave).toHaveBeenCalledTimes(1);
   });
 });

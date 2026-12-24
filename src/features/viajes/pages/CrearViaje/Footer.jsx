@@ -1,13 +1,14 @@
 import { useLocation } from "wouter";
 import { Badge, Button, Text } from "@mantine/core";
-import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconX } from "@tabler/icons-react";
 
 import PageFooter from "@components/PageFooter";
 import { useIsMobile } from "@hooks/useIsMobile";
 import { applyApiError } from "@domain/apiError";
-import { SALIR_SIN_GUARDAR, REINTENTAR_MAS_TARDE, FORMULARIO_INVALIDO } from "@copy/common";
+import { REINTENTAR_MAS_TARDE } from "@copy/common";
+import { useConfirmarSalida } from "@hooks/useConfirmarSalida";
+import { notificarFormularioInvalido } from "@utils/notificarFormularioInvalido";
 
 import { useFormContext } from "./contexts/EnviosFormContext";
 import useEnviosStats from "./hooks/useEnviosStats";
@@ -27,6 +28,8 @@ const Footer = () => {
   const { mutate, isPending } = useCrearViaje();
   const refrescarRecursosTras409 = useRefrescarRecursosTras409();
 
+  const confirmarSalida = useConfirmarSalida(() => navigate("~/viajes"));
+
   const handleCancel = () => {
     // `isDirty()` no detecta bien el `Map` de envíos: se chequea el contenido
     // del form además (SHG-FE-106).
@@ -38,33 +41,7 @@ const Footer = () => {
       Boolean(fechaHoraInicioPlanificada) ||
       Boolean(fechaHoraFinPlanificada);
 
-    if (!tieneCambios) {
-      navigate("~/viajes");
-      return;
-    }
-
-    modals.openConfirmModal({
-      title: SALIR_SIN_GUARDAR.titulo,
-      children: (
-        <Text size="sm">{SALIR_SIN_GUARDAR.mensaje}</Text>
-      ),
-      labels: { confirm: SALIR_SIN_GUARDAR.salir, cancel: SALIR_SIN_GUARDAR.seguir },
-      confirmProps: { color: "red" },
-      cancelProps: { variant: "subtle" },
-      groupProps: { gap: "xs" },
-      onConfirm: () => navigate("~/viajes"),
-    });
-  };
-
-  const handleInvalid = (errors) => {
-    const firstError = Object.values(errors)[0];
-    notifications.show({
-      color: "red",
-      title: FORMULARIO_INVALIDO.titulo,
-      message:
-        firstError || FORMULARIO_INVALIDO.mensaje,
-      icon: <IconX />,
-    });
+    confirmarSalida(tieneCambios);
   };
 
   const handleSubmit = (values) => {
@@ -126,7 +103,7 @@ const Footer = () => {
       <Button
         mih={isMobile ? 44 : undefined}
         loading={isPending}
-        onClick={() => form.onSubmit(handleSubmit, handleInvalid)()}
+        onClick={() => form.onSubmit(handleSubmit, notificarFormularioInvalido)()}
       >
         {isMobile && totalPackages > 0
           ? `Crear viaje · ${totalPackages} ${totalPackages === 1 ? 'envío' : 'envíos'}`

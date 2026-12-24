@@ -21,38 +21,16 @@ import {
   IconUser,
 } from "@tabler/icons-react";
 import { DateTimePicker } from "@mantine/dates";
-import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 
 import PageFooter from "@components/PageFooter";
 import { useFieldSize } from "@components/useFieldSize";
 import { useIsMobile } from "@hooks/useIsMobile";
 import { vehiculoApi } from "@api";
-import { SALIR_SIN_GUARDAR, REINTENTAR_MAS_TARDE } from "@copy/common";
+import { REINTENTAR_MAS_TARDE } from "@copy/common";
+import { useConfirmarSalida } from "@hooks/useConfirmarSalida";
+import { filterIgnoreAccents } from "@utils/text";
 import { tipoMantenimientoApi } from "../api/mantenimientos.api";
-
-const normalizeText = (text) => {
-  if (!text || typeof text !== "string") return "";
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-};
-
-const filterIgnoreAccents = ({ options, search }) => {
-  if (!search) return options;
-
-  const normalizedSearch = normalizeText(search);
-  const splittedSearch = normalizedSearch.trim().split(" ");
-
-  return options.filter((option) => {
-    const normalizedLabel = normalizeText(option.label || "");
-    const words = normalizedLabel.trim().split(" ");
-    return splittedSearch.every((searchWord) =>
-      words.some((word) => word.includes(searchWord))
-    );
-  });
-};
 
 /**
  * Componente de formulario reutilizable para crear/editar mantenimientos
@@ -76,27 +54,8 @@ const MantenimientoForm = ({
   const [tiposMantenimiento, setTiposMantenimiento] = useState([]);
   const [vehiculos, setVehiculos] = useState([]);
 
-  // Cancelar con confirmación si hay cambios sin guardar — mismo criterio que el
-  // resto de los formularios de alta/edición de la ola de rework.
-  const handleCancel = () => {
-    if (!form.isDirty()) {
-      onCancel();
-      return;
-    }
-
-    modals.openConfirmModal({
-      title: SALIR_SIN_GUARDAR.titulo,
-      fullScreen: isMobile,
-      children: (
-        <Text size="sm">{SALIR_SIN_GUARDAR.mensaje}</Text>
-      ),
-      labels: { confirm: SALIR_SIN_GUARDAR.salir, cancel: SALIR_SIN_GUARDAR.seguir },
-      confirmProps: { color: "red" },
-      cancelProps: { variant: "subtle" },
-      groupProps: { gap: "xs" },
-      onConfirm: onCancel,
-    });
-  };
+  const confirmarSalida = useConfirmarSalida(onCancel, { fullScreen: isMobile });
+  const handleCancel = () => confirmarSalida(form.isDirty());
 
   // Cargar catálogos al montar el componente
   useEffect(() => {

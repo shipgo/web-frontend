@@ -9,6 +9,7 @@ import dayjs from "dayjs";
 import { IconSearch } from "@tabler/icons-react";
 
 import { estadoOptions } from "@domain/estados";
+import { toLocalDateTimeString } from "@utils/dates";
 import { FiltersCard, QuickFilterChip, useFieldSize } from "@components";
 
 const ESTADO_OPTIONS = estadoOptions("viaje");
@@ -16,15 +17,10 @@ const ESTADO_OPTIONS = estadoOptions("viaje");
 const DEFAULT_VALUES = { search: "", estado: [], date: [null, null] };
 
 /**
- * `ViajeFilter.fechaDesde`/`fechaHasta` son `LocalDateTime` sin offset — Jackson
- * no acepta el sufijo `Z` de `.toISOString()` (ver bug documentado en SHG-FE-008).
- */
-const toLocalDateTimeString = (date) => dayjs(date).format("YYYY-MM-DDTHH:mm:ss");
-
-/**
  * Convierte los valores del form (`search`, `estado`, `date`) al shape crudo de
  * `ViajeFilter` (CONTRACTS.md §4, cerrado por SHG-BE-005): `search`, `estado[]`
- * (valores canónicos), `fechaDesde`/`fechaHasta` sobre `fechaHoraInicioPlanificada`.
+ * (valores canónicos), `fechaDesde`/`fechaHasta` sobre `fechaHoraInicioPlanificada`
+ * (`LocalDateTime` sin offset).
  */
 const buildFilterParams = ({ search, estado, date }) => {
   const [desde, hasta] = date;

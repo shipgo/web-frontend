@@ -92,6 +92,23 @@ describe('MapDetalles', () => {
     expect(screen.getByText(/\(según la ruta\)$/)).toBeInTheDocument();
   });
 
+  it('la ETA suma todos los tramos de la ruta, que ya sólo cubre lo pendiente (FE-02)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 24, 12, 0, 0));
+    mockUseViajesConUbicacion.mockReturnValue({
+      viajes: [
+        { id: 7, currentLocation: [-64.15, -31.45], ultimaActualizacion: new Date().toISOString() },
+      ],
+      isLoading: false,
+    });
+
+    renderWithProviders(<MapDetalles />);
+    vi.useRealTimers();
+
+    // 1 parada entregada: 600 s + 900 s = 25 min.
+    expect(screen.getByText('24/12/2026 12:25 (según la ruta)')).toBeInTheDocument();
+  });
+
   it('muestra el mismo estado en vivo que la lista (SHG-FE-113): sin señal no dice "En camino" ni usa la ETA de ruta', () => {
     mockUseViajesConUbicacion.mockReturnValue({
       viajes: [{ id: 7, currentLocation: null, ultimaActualizacion: null }],

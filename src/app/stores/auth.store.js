@@ -241,7 +241,11 @@ export const useAuthStore = create((set, get) => ({
     try {
       set({ connectionError: null });
 
-      const body = `username=${credentials.username}&password=${credentials.password}`;
+      // Codificado: un `&`, `+` o `%` en el usuario o la contraseña rompía el body.
+      const body = new URLSearchParams({
+        username: credentials.username,
+        password: credentials.password,
+      }).toString();
       await restclient.post(API_URLS.LOGIN_URL, body, {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",

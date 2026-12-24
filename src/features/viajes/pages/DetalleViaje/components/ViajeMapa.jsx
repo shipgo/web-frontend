@@ -1,45 +1,16 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Card, Stack, Text, ThemeIcon, Title, Tooltip } from '@mantine/core';
 import { IconMap, IconMapPinOff, IconTruck } from '@tabler/icons-react';
-import { Layer, Marker, Source, useMap } from 'react-map-gl/mapbox';
-import { LngLatBounds } from 'mapbox-gl';
+import { Layer, Marker, Source } from 'react-map-gl/mapbox';
 
 import DetailSections from '@components/DetailSections';
 import Map from '@components/Map';
+import MapAutoFit from '@components/MapAutoFit';
+import StopMarker from '@components/StopMarker';
 import { useIsMobile } from '@hooks/useIsMobile';
 import { puntosDeHistorial } from '@utils/trackGps';
-
-/** Coordenadas de la parada de un recorrido (`puntoEntrega` o `sucursalDestino`, XOR). */
-const coordsDeRecorrido = (recorrido) => {
-  const punto = recorrido.puntoEntrega ?? recorrido.sucursalDestino?.puntoEntrega;
-  if (!punto || punto.latitud == null || punto.longitud == null) return null;
-  return { lat: punto.latitud, lng: punto.longitud };
-};
-
-const StopMarker = ({ orden, coords }) => (
-  <Marker longitude={coords.lng} latitude={coords.lat} anchor="center">
-    <Tooltip label={`Parada #${orden ?? ''}`} withArrow>
-      <div
-        style={{
-          width: 22,
-          height: 22,
-          borderRadius: '50%',
-          background: 'var(--mantine-color-blue-6)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'white',
-          fontSize: 11,
-          fontWeight: 700,
-          border: '2px solid white',
-          boxShadow: '0 2px 6px rgba(0,0,0,0.4)',
-        }}
-      >
-        {orden ?? '•'}
-      </div>
-    </Tooltip>
-  </Marker>
-);
+import { ESTADOS_VIAJE_CON_TRACKING } from '@domain/estados';
+import { coordsDeRecorrido } from '@features/mapa/utils/recorridos';
 
 // Mapbox GL exige un color real en `paint` (hex/rgb/expresión) — a diferencia
 // del resto del árbol de React, NO acepta variables CSS (`var(--...)`) acá:
@@ -56,34 +27,9 @@ const TRACK_LINE_LAYER = {
 };
 
 /**
- * `initialViewState` de react-map-gl sólo se aplica al montar el `<Map>`: acá
- * `ubicacion`/`historial` llegan por queries que se habilitan recién después
- * de que el viaje resuelve (`useViajeDetalle`), es decir DESPUÉS de que este
- * mapa ya se montó — sin este efecto la cámara queda fija donde estaba
- * (sólo paradas, o el centro por defecto) y nunca sigue al camión/track.
- */
-const MapAutoFit = ({ puntos }) => {
-  const { current: map } = useMap();
-
-  useEffect(() => {
-    if (!map || puntos.length === 0) return;
-    if (puntos.length === 1) {
-      map.flyTo({ center: [puntos[0].lng, puntos[0].lat], zoom: 13, duration: 1000 });
-      return;
-    }
-    const bounds = new LngLatBounds();
-    puntos.forEach((p) => bounds.extend([p.lng, p.lat]));
-    map.fitBounds(bounds, { padding: 60, duration: 1000 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, puntos.length]);
-
-  return null;
-};
-
-/**
- * Mini-mapa del viaje: paradas de los recorridos + (si `estado === 'en_camino'`)
+ * Mini-mapa del viaje: paradas de los recorridos + (si el viaje tiene tracking, `ESTADOS_VIAJE_CON_TRACKING`)
  * el recorrido GPS trazado hasta ahora (`historial`, `SHG-QA-010`) y la última
- * ubicación conocida vía tracking. Si no hay GPS o el viaje no está en camino,
+ * ubicación conocida vía tracking. Si no hay GPS o el viaje no está despachado,
  * se muestra igual con sólo las paradas.
  */
 const ViajeMapa = ({ recorridos = [], estado, ubicacion, historial = [] }) => {
@@ -108,20 +54,24 @@ const ViajeMapa = ({ recorridos = [], estado, ubicacion, historial = [] }) => {
   }, [trackPuntos]);
 
   const truckCoords =
-    estado === 'en_camino' && ubicacion?.latitud != null && ubicacion?.longitud != null
+    ESTADOS_VIAJE_CON_TRACKING.includes(estado) && ubicacion?.latitud != null && ubicacion?.longitud != null
       ? { lat: ubicacion.latitud, lng: ubicacion.longitud }
       : null;
 
-  // Sin `estado === 'en_camino'` como condición: un viaje `planificado` (o
+  // Sin el estado como condición: un viaje `planificado` (o
   // cualquier otro estado sin tracking todavía) también debe mostrar el
   // aviso en vez de un mapa mudo con sólo las paradas (SHG-QA-010, caso 4).
   const sinUbicaciones = !truckCoords && trackPuntos.length === 0;
 
-  const puntos = [...paradas.map((p) => p.coords), ...trackPuntos, ...(truckCoords ? [truckCoords] : [])];
+  // `[lng, lat]`, como las paradas.
+  const puntos = [
+    ...paradas.map((p) => p.coords),
+    ...[...trackPuntos, ...(truckCoords ? [truckCoords] : [])].map((p) => [p.lng, p.lat]),
+  ];
   const initialViewState = puntos.length
     ? {
-        latitude: puntos.reduce((sum, p) => sum + p.lat, 0) / puntos.length,
-        longitude: puntos.reduce((sum, p) => sum + p.lng, 0) / puntos.length,
+        latitude: puntos.reduce((sum, [, lat]) => sum + lat, 0) / puntos.length,
+        longitude: puntos.reduce((sum, [lng]) => sum + lng, 0) / puntos.length,
         zoom: 11,
       }
     : undefined;
@@ -136,7 +86,13 @@ const ViajeMapa = ({ recorridos = [], estado, ubicacion, historial = [] }) => {
           </Source>
         )}
         {paradas.map((parada, index) => (
-          <StopMarker key={index} orden={parada.orden} coords={parada.coords} />
+          <StopMarker
+            key={index}
+            size={22}
+            label={parada.orden ?? '•'}
+            tooltip={`Parada #${parada.orden ?? ''}`}
+            coords={parada.coords}
+          />
         ))}
         {truckCoords && (
           <Marker longitude={truckCoords.lng} latitude={truckCoords.lat} anchor="bottom">

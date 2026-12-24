@@ -34,6 +34,9 @@ const MapBottomSheet = ({ snap, onSnapChange, title, children }) => {
     full: contenedorH * 0.85,
   });
 
+  const ciclar = () =>
+    onSnapChange(SHEET_SNAPS[(SHEET_SNAPS.indexOf(snap) + 1) % SHEET_SNAPS.length]);
+
   const onPointerDown = (e) => {
     const sheet = sheetRef.current;
     const contenedor = sheet?.parentElement;
@@ -62,7 +65,7 @@ const MapBottomSheet = ({ snap, onSnapChange, title, children }) => {
     if (!d) return;
     e.currentTarget.releasePointerCapture?.(e.pointerId);
     if (!d.moved) {
-      onSnapChange(SHEET_SNAPS[(SHEET_SNAPS.indexOf(snap) + 1) % SHEET_SNAPS.length]);
+      ciclar();
       return;
     }
     const altura = Math.min(d.maxH * 0.85, Math.max(PEEK_PX, d.startH + (d.startY - e.clientY)));
@@ -75,6 +78,11 @@ const MapBottomSheet = ({ snap, onSnapChange, title, children }) => {
   };
 
   const onKeyDown = (e) => {
+    // Enter y Espacio hacen lo mismo que tocar el asa.
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!e.repeat) ciclar();
+    }
     if (e.key === 'ArrowUp') onSnapChange(SHEET_SNAPS[Math.min(SHEET_SNAPS.indexOf(snap) + 1, 2)]);
     if (e.key === 'ArrowDown') onSnapChange(SHEET_SNAPS[Math.max(SHEET_SNAPS.indexOf(snap) - 1, 0)]);
   };

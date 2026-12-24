@@ -84,7 +84,7 @@ const MapDetalles = () => {
   const seleccionado = viajes.find((v) => v.id === selectedViajeId);
   const { viaje, paradas, progreso, route } = useGetRoute(
     selectedViajeId,
-    seleccionado?.currentLocation,
+    seleccionado?.posicionRuta,
   );
 
   useEffect(() => {
@@ -103,12 +103,10 @@ const MapDetalles = () => {
   const proximaParada = paradas.find((p) => !esEstadoTerminal('recorrido', p.estado));
 
   // ETA: si no hay próxima parada (todas entregadas), no hay ETA.
-  // Nota: `legDurations` aproxima parada[n-1]→parada[n] en lugar de posición_actual→parada[n].
-  // Esta aproximación puede desalinearse si una parada sin coords se filtra en useGetRoute.
-  // Por simplicidad, se mantiene esta lógica; una mejora futura sería calcular desde posición
-  // actual solo las duraciones de los waypoints pendientes + posición actual.
+  // La ruta va de la posición actual a las paradas pendientes: se suman todos
+  // sus tramos.
   const restanteSegundos = proximaParada && route?.legDurations
-    ? route.legDurations.slice(paradasEntregadas).reduce((sum, d) => sum + d, 0)
+    ? route.legDurations.reduce((sum, d) => sum + d, 0)
     : null;
   const etaRuta = restanteSegundos != null ? new Date(Date.now() + restanteSegundos * 1000) : null;
 

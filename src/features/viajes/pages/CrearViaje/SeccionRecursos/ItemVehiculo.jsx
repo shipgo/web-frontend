@@ -4,6 +4,10 @@ import ProgressBar from "@components/ProgressBar";
 
 import { IconAlertCircle } from "@tabler/icons-react";
 
+// Los anchos en porcentaje se miden sobre el botón de `SelectableItemList`, que es
+// 36 px más angosto que la fila (radio de 20 px + separación de 16 px). Se suma
+// esa misma proporción de los 36 px (55 % = 19,8; 35 % = 12,6) para conservarlos.
+
 /**
  * @param {{ vehicle: Object, pesoTotal: number, motivoNoDisponible?: string }} props
  *   `motivoNoDisponible`: si viene, el vehículo no se puede elegir (SHG-FE-118): se
@@ -35,7 +39,7 @@ const ItemVehiculo = ({ vehicle, pesoTotal, motivoNoDisponible }) => {
           color="orange"
           variant="light"
           radius="md"
-          maw="55%"
+          maw="calc(55% + 19.8px)"
           style={{
             textTransform: "none",
             whiteSpace: "normal",
@@ -69,7 +73,7 @@ const ItemVehiculo = ({ vehicle, pesoTotal, motivoNoDisponible }) => {
         </Tooltip>
       )}
 
-      <Stack w="35%" gap="0.25rem">
+      <Stack w="calc(35% + 12.6px)" gap="0.25rem">
         <Text size="sm" fw="500" c="dimmed">
           <NumberFormatter suffix=" kg" value={pesoTotal} /> /{" "}
           <NumberFormatter value={capacidad} suffix=" kg" />

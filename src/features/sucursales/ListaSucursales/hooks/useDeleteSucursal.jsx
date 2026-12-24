@@ -4,9 +4,13 @@ import { notifications } from "@mantine/notifications";
 import { IconCheck, IconX } from "@tabler/icons-react";
 
 import { sucursalApi } from "../../api/sucursales.api";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidarSucursales } from "@hooks/useCatalogos";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
 
 export const useDeleteSucursal = (onSuccess) => {
+  const queryClient = useQueryClient();
+
   const openDeleteModal = (sucursal) => {
     const nombre = sucursal.nombre || "Sin nombre";
 
@@ -30,6 +34,7 @@ export const useDeleteSucursal = (onSuccess) => {
 
         try {
           await sucursalApi.delete(sucursal.id);
+          invalidarSucursales(queryClient);
 
           notifications.show({
             title: "Sucursal eliminada",

@@ -36,6 +36,11 @@ describe('sanitizeRedirect (SHG-FE-054 — anti open-redirect)', () => {
     expect(sanitizeRedirect('/\\evil.com')).toBeNull();
   });
 
+  it('rechaza "/.//evil.com" (FE-48: el URL lo normaliza a pathname "//evil.com")', () => {
+    expect(sanitizeRedirect('/.//evil.com')).toBeNull();
+    expect(sanitizeRedirect('/.//evil.com/ruta?x=1')).toBeNull();
+  });
+
   it.each([
     'https://evil.com',
     'http://evil.com/phishing',

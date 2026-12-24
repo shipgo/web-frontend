@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import { useSet } from "@mantine/hooks";
 
 import PageContainer from "@components/PageContainer";
 import ResponsiveList from "@components/ResponsiveList";
@@ -13,6 +12,7 @@ import SelectionBanner from "@components/SelectionBanner";
 import { useBulkDelete } from "@hooks/useBulkDelete";
 import { useCsvExport } from "@hooks/useCsvExport";
 import { useExportSelectedCsv } from "@hooks/useExportSelectedCsv";
+import { useSeleccionFilas } from "@hooks/useSeleccionFilas";
 import { listaEstados } from "@copy/common";
 import { EMPTY } from "@domain/format";
 import { timeFromNow, toLocalDateTime } from "@utils/dates";
@@ -96,11 +96,7 @@ const ListaMantenimientos = () => {
     entidadLabel: "mantenimientos",
   });
 
-  const selectedIds = useSet();
-
-  useEffect(() => {
-    selectedIds.clear();
-  }, [data.results]);
+  const { selectedIds, seleccionados, onToggle, onToggleAll, limpiar } = useSeleccionFilas(data.results);
 
   const { exportarSeleccionados } = useExportSelectedCsv({
     columns: MANTENIMIENTOS_CSV_COLUMNS,
@@ -119,20 +115,9 @@ const ListaMantenimientos = () => {
     },
     onSettled: () => {
       refetchMantenimientos();
-      selectedIds.clear();
+      limpiar();
     },
   });
-
-  const onToggle = (id) =>
-    selectedIds.has(id) ? selectedIds.delete(id) : selectedIds.add(id);
-
-  const onToggleAll = () => {
-    if (data.results?.every((i) => selectedIds.has(i.id))) {
-      data.results.forEach((i) => selectedIds.delete(i.id));
-    } else {
-      data.results?.forEach((i) => selectedIds.add(i.id));
-    }
-  };
 
   const [, navigate] = useLocation();
   const { confirmDelete } = useDeleteMantenimiento(refetchMantenimientos);
@@ -184,9 +169,9 @@ const ListaMantenimientos = () => {
         count={selectedIds.size}
         singular="mantenimiento seleccionado"
         plural="mantenimientos seleccionados"
-        onClear={() => selectedIds.clear()}
+        onClear={limpiar}
         onExport={() => exportarSeleccionados(data.results, selectedIds)}
-        onDelete={() => confirmBulkDelete((data.results ?? []).filter((item) => selectedIds.has(item.id)))}
+        onDelete={() => confirmBulkDelete(seleccionados)}
       />
 
       <ListContainer>

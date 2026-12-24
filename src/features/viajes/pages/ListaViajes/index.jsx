@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { useSet } from '@mantine/hooks';
+import { useState } from 'react';
 
 import PageContainer from '@components/PageContainer';
 import ListContainer from '@components/ListContainer';
@@ -12,6 +11,7 @@ import { viajeApi } from '@api';
 import { useBulkDelete } from '@hooks/useBulkDelete';
 import { useCsvExport } from '@hooks/useCsvExport';
 import { useExportSelectedCsv } from '@hooks/useExportSelectedCsv';
+import { useSeleccionFilas } from '@hooks/useSeleccionFilas';
 import { listaEstados } from '@copy/common';
 
 import { ESTADOS_ELIMINABLES } from '../DetalleViaje/acciones';
@@ -45,11 +45,7 @@ const ListaViajes = () => {
     entidadLabel: 'viajes',
   });
 
-  const selectedIds = useSet();
-
-  useEffect(() => {
-    selectedIds.clear();
-  }, [data.results]);
+  const { selectedIds, seleccionados, onToggle, onToggleAll, limpiar } = useSeleccionFilas(data.results);
 
   const { exportarSeleccionados } = useExportSelectedCsv({
     columns: VIAJES_CSV_COLUMNS,
@@ -64,7 +60,7 @@ const ListaViajes = () => {
     getLabel: (item) => `viaje #${item.id}`,
     onSettled: () => {
       refetch();
-      selectedIds.clear();
+      limpiar();
     },
   });
 
@@ -73,7 +69,6 @@ const ListaViajes = () => {
   // de confirmar (SHG-FE-106), para que el diálogo diga qué no se va a eliminar.
   // El export sí puede incluir cualquier estado.
   const onBulkDeleteViajes = () => {
-    const seleccionados = (data.results ?? []).filter((item) => selectedIds.has(item.id));
     const eliminables = [];
     const excluidos = [];
 
@@ -86,15 +81,6 @@ const ListaViajes = () => {
     });
 
     confirmBulkDelete(eliminables, excluidos);
-  };
-
-  const onToggle = (id) => selectedIds.has(id) ? selectedIds.delete(id) : selectedIds.add(id);
-  const onToggleAll = () => {
-    if (data.results?.every((i) => selectedIds.has(i.id))) {
-      data.results.forEach((i) => selectedIds.delete(i.id));
-    } else {
-      data.results?.forEach((i) => selectedIds.add(i.id));
-    }
   };
 
   return (
@@ -111,7 +97,7 @@ const ListaViajes = () => {
         count={selectedIds.size}
         singular="viaje seleccionado"
         plural="viajes seleccionados"
-        onClear={() => selectedIds.clear()}
+        onClear={limpiar}
         onExport={() => exportarSeleccionados(data.results, selectedIds)}
         onDelete={onBulkDeleteViajes}
       />

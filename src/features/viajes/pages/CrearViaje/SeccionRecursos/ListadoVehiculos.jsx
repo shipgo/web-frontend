@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Card } from "@mantine/core";
 
@@ -8,6 +8,7 @@ import { coincideBusqueda } from "@utils/text";
 
 import SearchVehiculos from "./SearchVehiculos";
 import ListaVehiculosDisponibles from "./ListaVehiculosDisponibles";
+import { useFormContext } from "../contexts/EnviosFormContext";
 
 import { useGetVehiculosDisponibles } from "../hooks/useGetVehiculosDisponibles";
 import { useGetVehiculosEnMantenimiento } from "../hooks/useGetVehiculosEnMantenimiento";
@@ -40,6 +41,23 @@ const ListadoVehiculos = () => {
     vehiculosQuery.refetch();
     enMantenimientoQuery.refetch();
   };
+
+  const {
+    setFieldValue,
+    values: { vehiculo },
+  } = useFormContext();
+
+  // Si cambian las fechas planificadas y el vehículo que ya estaba
+  // seleccionado deja de figurar entre los disponibles, se limpia la
+  // selección (evita postear un vehículo que ya no está libre en la ventana).
+  // Se compara contra `data` sin filtrar: el buscador no deselecciona.
+  useEffect(() => {
+    if (!vehiculo || isFetching) return;
+    if (!data.some((v) => v.id === vehiculo.id)) {
+      setFieldValue("vehiculo", null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, isFetching]);
 
   const vehiculos = filterVehiculos(data, searchValue);
   const enMantenimiento = filterVehiculos(enMantenimientoData, searchValue);

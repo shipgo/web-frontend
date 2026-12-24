@@ -266,6 +266,42 @@ describe("CrearEnvios", () => {
     });
   });
 
+  it("FE-18: dos direcciones de la misma provincia antes de que lleguen las localidades: queda la última", async () => {
+    let resolver;
+    localidadApi.getByProvincia.mockReturnValue(
+      new Promise((resolve) => {
+        resolver = resolve;
+      }),
+    );
+    renderCrearEnvios();
+    await waitFor(() => expect(provinciaApi.getAll).toHaveBeenCalled());
+    // La opción montada en el `Select` indica que las provincias ya llegaron.
+    await screen.findByRole("option", { name: "Córdoba", hidden: true });
+
+    const elegir = (localidad) =>
+      act(async () => {
+        capturedOnSelect({
+          addressLine1: "Av. Colón 1234",
+          provincia: "Córdoba",
+          localidad,
+          coordenadas: { lat: -31.4, lng: -64.18 },
+        });
+      });
+    await elegir("Córdoba");
+    await elegir("Villa María");
+
+    await act(async () =>
+      resolver([
+        { id: 5, nombre: "Córdoba" },
+        { id: 6, nombre: "Villa María" },
+      ]),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: /^localidad/i })).toHaveValue("Villa María"),
+    );
+  });
+
   describe("SHG-FE-078 — fijar el marcador en el mapa (drag/click) sin remontar", () => {
     it("sin coordenadas muestra el hint de click-to-place y no renderiza el marcador; al geocodificar, al revés", async () => {
       const user = userEvent.setup();

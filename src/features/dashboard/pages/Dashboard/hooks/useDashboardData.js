@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { sucursalApi } from '@api';
+import { useSucursales } from '@hooks/useCatalogos';
 import { useAuthStore } from '@stores/auth.store';
 
 import { dashboardApi } from '../../../api/dashboard.api';
@@ -45,17 +45,7 @@ export const useSucursalesOptions = () => {
     Boolean(state.user?.isSuperUser?.()),
   );
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['dashboard', 'sucursales'],
-    queryFn: () => sucursalApi.getAll(),
-    enabled: isSuperUser,
-    staleTime: 5 * STALE_TIME,
-  });
-
-  const options = (data ?? []).map((sucursal) => ({
-    value: String(sucursal.id),
-    label: sucursal.nombre,
-  }));
+  const { opciones: options, isLoading } = useSucursales({ enabled: isSuperUser });
 
   return { isSuperUser, options, isLoading };
 };

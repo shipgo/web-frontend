@@ -13,7 +13,8 @@ vi.mock("@api", () => ({
   sucursalApi: { getAll: vi.fn() },
   authorityApi: { getAll: vi.fn() },
   catalogsApi: { getTiposDocumento: vi.fn(), getSexos: vi.fn() },
-  locationApi: { getProvincias: vi.fn(), getLocalidadesByProvincia: vi.fn() },
+  provinciaApi: { getAll: vi.fn() },
+  localidadApi: { getByProvincia: vi.fn() },
 }));
 
 import {
@@ -21,7 +22,7 @@ import {
   sucursalApi,
   authorityApi,
   catalogsApi,
-  locationApi,
+  provinciaApi, localidadApi,
 } from "@api";
 import { useAuthStore, Usuario } from "@stores/auth.store";
 import CompletarCuenta from "./index";
@@ -45,7 +46,7 @@ const elegirOpcion = async (user, combobox, opcion) => {
 };
 
 const completarForm = async (user) => {
-  await waitFor(() => expect(locationApi.getProvincias).toHaveBeenCalled());
+  await waitFor(() => expect(provinciaApi.getAll).toHaveBeenCalled());
 
   await user.type(screen.getByLabelText(/^Nombre\b(?! de)/), "Nicolás");
   await user.type(screen.getByLabelText(/^Apellido/), "Nuevo");
@@ -58,7 +59,7 @@ const completarForm = async (user) => {
   await user.type(screen.getByLabelText(/^Nombre de la calle/), "Av. Colón");
   await user.type(screen.getByLabelText(/^Número de la calle/), "500");
   await elegirOpcion(user, /^Provincia/, "Córdoba");
-  await waitFor(() => expect(locationApi.getLocalidadesByProvincia).toHaveBeenCalled());
+  await waitFor(() => expect(localidadApi.getByProvincia).toHaveBeenCalled());
   await elegirOpcion(user, /^Localidad/, "Córdoba Capital");
 };
 
@@ -78,8 +79,8 @@ describe("CompletarCuenta (SHG-FE-133)", () => {
     ]);
     catalogsApi.getTiposDocumento.mockResolvedValue([{ id: 1, nombre: "DNI" }]);
     catalogsApi.getSexos.mockResolvedValue([{ id: 2, nombre: "Masculino" }]);
-    locationApi.getProvincias.mockResolvedValue([{ id: 2, nombre: "Córdoba" }]);
-    locationApi.getLocalidadesByProvincia.mockResolvedValue([
+    provinciaApi.getAll.mockResolvedValue([{ id: 2, nombre: "Córdoba" }]);
+    localidadApi.getByProvincia.mockResolvedValue([
       { id: 5, nombre: "Córdoba Capital" },
     ]);
     sucursalApi.getAll.mockResolvedValue([{ id: 5, nombre: "Casa Central" }]);

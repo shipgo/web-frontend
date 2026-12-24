@@ -1,17 +1,19 @@
-import { useEffect, useState } from "react";
-import { useLocation, useParams } from "wouter";
-import { Card, Text } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
-import { IconX } from "@tabler/icons-react";
+import { useParams } from "wouter";
 
 import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
-import RecursoNoEncontrado from "@components/RecursoNoEncontrado";
-import { isNotFoundError } from "@utils/httpErrors";
-import { REINTENTAR_MAS_TARDE } from "@copy/common";
+import ScreenContainer from "@components/ScreenContainer";
+import { useEntidad } from "@hooks/useEntidad";
 import { mantenimientoApi } from "../api/mantenimientos.api";
 
 import EditarMantenimientoForm from "./components/EditarMantenimientoForm";
+
+const RECURSO_MANTENIMIENTO = {
+  clave: "mantenimientos",
+  nombre: "mantenimiento",
+  listaHref: "~/mantenimientos",
+  listaLabel: "Volver a mantenimientos",
+};
 
 /**
  * Carga el mantenimiento y delega en `EditarMantenimientoForm`, que monta el
@@ -20,67 +22,23 @@ import EditarMantenimientoForm from "./components/EditarMantenimientoForm";
  */
 const EditarMantenimiento = () => {
   const { id } = useParams();
-  const [, navigate] = useLocation();
+  const { data: mantenimiento, cargando, error, noEncontrado, estados } = useEntidad(
+    RECURSO_MANTENIMIENTO,
+    id,
+    mantenimientoApi.getById,
+    { edicion: true },
+  );
 
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [mantenimiento, setMantenimiento] = useState(null);
-
-  useEffect(() => {
-    if (!id) return;
-
-    let cancelled = false;
-    setLoading(true);
-    setNotFound(false);
-
-    mantenimientoApi
-      .getById(id)
-      .then((data) => {
-        if (!cancelled) setMantenimiento(data);
-      })
-      .catch((error) => {
-        if (isNotFoundError(error)) {
-          if (!cancelled) setNotFound(true);
-          return;
-        }
-        console.error("Error cargando mantenimiento:", error);
-        notifications.show({
-          title: "No se pudo cargar el mantenimiento",
-          message: REINTENTAR_MAS_TARDE,
-          color: "red",
-          icon: <IconX />,
-        });
-        navigate("~/mantenimientos");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id, navigate]);
-
-  if (notFound) {
-    return (
-      <PageContainer>
-        <PageBreadcrumbsHeader entidad="Mantenimientos" accion="Editar mantenimiento" />
-        <RecursoNoEncontrado recurso="Mantenimiento" listaHref="~/mantenimientos" listaLabel="Volver a mantenimientos" />
-      </PageContainer>
-    );
+  if (mantenimiento && !cargando && !error && !noEncontrado) {
+    return <EditarMantenimientoForm key={id} id={id} mantenimiento={mantenimiento} />;
   }
 
-  if (loading || !mantenimiento) {
-    return (
-      <PageContainer>
-        <Card>
-          <Text>Cargando mantenimiento...</Text>
-        </Card>
-      </PageContainer>
-    );
-  }
-
-  return <EditarMantenimientoForm id={id} mantenimiento={mantenimiento} />;
+  return (
+    <PageContainer>
+      <PageBreadcrumbsHeader entidad="Mantenimientos" accion="Editar mantenimiento" />
+      <ScreenContainer {...estados} />
+    </PageContainer>
+  );
 };
 
 export default EditarMantenimiento;

@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { trackingApi, viajeApi } from '@api';
+import { ESTADOS_VIAJE_CON_TRACKING } from '@domain/estados';
 
 /**
- * Trae el viaje (`viajeApi.getById`) y, sólo si está `en_camino`, la última
+ * Trae el viaje (`viajeApi.getById`) y, sólo si tiene tracking
+ * (`ESTADOS_VIAJE_CON_TRACKING`: `en_camino` o `con_problemas`), la última
  * ubicación conocida (`trackingApi.getUltimaUbicacion`) y el historial
  * completo de puntos GPS (`trackingApi.getHistorial`) para el mini-mapa
  * (SHG-QA-010: `ViajeMapa` traza el recorrido, no sólo la última posición).
@@ -20,7 +22,7 @@ export const useViajeDetalle = (id) => {
   });
 
   const estado = viajeQuery.data?.estado;
-  const trackingHabilitado = !!id && estado === 'en_camino';
+  const trackingHabilitado = !!id && ESTADOS_VIAJE_CON_TRACKING.includes(estado);
 
   const ubicacionQuery = useQuery({
     queryKey: ['tracking', 'ultima-ubicacion', id],

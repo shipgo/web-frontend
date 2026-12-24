@@ -9,6 +9,8 @@ Each feature has two separate files:
 
 `index.jsx` (this file) registers all feature route groups under their base path with `nest`.
 
+Exception: `envios` and `viajes` have no feature index. Their `*.routes.jsx` load each page with `lazy(() => import('@features/<feature>/pages/<Page>'))`, so a list page doesn't download Mapbox GL or the other pages.
+
 ## Adding a new feature
 
 1. Create `src/features/<feature>/index.js` exporting its pages

@@ -64,4 +64,12 @@ describe("ListaSucursales en mobile", () => {
     expect(await screen.findByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Teléfono")).toBeInTheDocument();
   });
+
+  it("tocar la tarjeta abre el detalle", async () => {
+    renderWithProviders(<ListaSucursales />);
+
+    await userEvent.click(await screen.findByText("Sucursal Centro"));
+
+    expect(window.location.pathname).toBe("/sucursales/1");
+  });
 });

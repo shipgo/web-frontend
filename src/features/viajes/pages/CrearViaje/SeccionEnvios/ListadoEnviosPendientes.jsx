@@ -32,6 +32,16 @@ const matchesSearch = (envio, search) =>
     formatDestinoEnvio(envio, { completa: true }),
   ]);
 
+// FE-24: a nivel de módulo, para que Virtuoso no lo monte de nuevo en cada render.
+const Footer = ({ context }) =>
+  context.total > 0 ? (
+    <Center h="72px">
+      <Text c="dimmed">No hay más envíos pendientes</Text>
+    </Center>
+  ) : null;
+
+const COMPONENTS = { Item: VirtuosoItem, Footer };
+
 const ListadoEnviosPendientes = ({
   queryState,
   searchValue,
@@ -203,15 +213,8 @@ const ListadoEnviosPendientes = ({
       <Virtuoso
         data={envios}
         style={{ flex: 1 }}
-        components={{
-          Item: VirtuosoItem,
-          Footer: () =>
-            envios.length > 0 ? (
-              <Center h="72px">
-                <Text c="dimmed">No hay más envíos pendientes</Text>
-              </Center>
-            ) : null,
-        }}
+        components={COMPONENTS}
+        context={{ total: envios.length }}
         itemContent={(_, item) => {
           const included = isIncludedInTrip(item.id);
 

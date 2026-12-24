@@ -1,4 +1,10 @@
-import { Box, Checkbox, Radio, useMantineColorScheme } from "@mantine/core";
+import {
+  Box,
+  Checkbox,
+  Radio,
+  UnstyledButton,
+  useComputedColorScheme,
+} from "@mantine/core";
 import { useHover } from "@mantine/hooks";
 
 const COLORS = {
@@ -12,7 +18,13 @@ const COLORS = {
   },
 };
 
-/** Ítems con alto táctil mínimo de 44 px. En mobile, combinar con `AvailableSelectedTabs`. */
+/**
+ * Ítems con alto táctil mínimo de 44 px. En mobile, combinar con `AvailableSelectedTabs`.
+ *
+ * FE-12: en los ítems seleccionables el contenido es un botón (`aria-pressed`),
+ * para poder elegirlos con teclado sin cambiar el rol del `<li>`. El botón no
+ * tiene `onClick` propio: su click (mouse, Enter o Espacio) sube hasta el `<li>`.
+ */
 const SelectableItemList = ({
   children,
   onClick,
@@ -22,7 +34,9 @@ const SelectableItemList = ({
   singleSelection = false,
 }) => {
   const { hovered, ref } = useHover();
-  const { colorScheme } = useMantineColorScheme();
+  // FE-15: `useComputedColorScheme` resuelve "auto" al esquema real del sistema
+  // (`useMantineColorScheme().colorScheme` devuelve "auto" y caía en los colores claros).
+  const colorScheme = useComputedColorScheme("light");
 
   const getBackgroundColor = () => {
     const colors = COLORS[colorScheme] ?? COLORS.light;
@@ -93,7 +107,27 @@ const SelectableItemList = ({
       }}
     >
       {renderSelectable()}
-      {children}
+      {removable ? (
+        children
+      ) : (
+        <UnstyledButton
+          aria-pressed={selected ?? undefined}
+          disabled={disabled}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            alignSelf: "stretch",
+            gap: "1rem",
+            display: "flex",
+            flexDirection: "row",
+            alignItems: "center",
+            lineHeight: "inherit",
+            cursor: "inherit",
+          }}
+        >
+          {children}
+        </UnstyledButton>
+      )}
     </Box>
   );
 };

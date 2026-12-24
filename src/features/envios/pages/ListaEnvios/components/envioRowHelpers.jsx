@@ -10,10 +10,6 @@ import { ESTADOS_VIAJE_CON_TRACKING, normalizarEstado } from '@domain/estados';
 
 import { esEnvioEditable, getViajeAsociado } from '../../../utils';
 
-/** Fecha de alta = `historialEstado` con `estado === 'creado'` (CONTRACTS.md §4 / SHG-BE-004). */
-export const getFechaAlta = (envio) =>
-  (envio.historialEstado ?? []).find((h) => h.estado === 'creado')?.fechaHoraInicio ?? null;
-
 /**
  * "Localizar" (SHG-FE-097): habilitado sólo si el envío tiene un viaje
  * asociado (`getViajeAsociado`) y ese viaje está en un estado trackeable

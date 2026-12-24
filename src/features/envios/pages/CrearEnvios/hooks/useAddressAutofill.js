@@ -1,8 +1,31 @@
 import { useRef, useState } from "react";
 import { useDebouncedCallback } from "@mantine/hooks";
+import { notifications } from "@mantine/notifications";
 import { useAddressAutofillCore } from "@mapbox/search-js-react";
 
+import { REINTENTAR_MAS_TARDE } from "@copy/common";
+
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_API_KEY;
+
+// FE-19: si Mapbox falla o no devuelve nada, el usuario tiene que saberlo y
+// seguir pudiendo cargar la dirección a mano (el formulario no se bloquea).
+// Id fijo: Mantine ignora un `show` con un id ya visible, así que los fallos
+// repetidos no se apilan.
+const avisarFalloBusqueda = () =>
+  notifications.show({
+    id: "autofill-busqueda-error",
+    title: "No se pudo buscar la dirección",
+    message: `${REINTENTAR_MAS_TARDE} También podés cargar la dirección a mano.`,
+    color: "red",
+  });
+
+const avisarFalloUbicacion = () =>
+  notifications.show({
+    id: "autofill-ubicacion-error",
+    title: "No se pudo ubicar la dirección",
+    message: "Cargá la dirección a mano o elegí otra sugerencia.",
+    color: "red",
+  });
 
 /**
  * @typedef {{ value: string; label: string }} AutofillOption
@@ -58,6 +81,11 @@ export const useAddressAutofill = ({ onSelect }) => {
           label: /** @type {string} */ (s.full_address),
         })),
       );
+    } catch (error) {
+      console.error("Error buscando sugerencias de dirección:", error);
+      suggestionsRef.current = [];
+      setAutocompleteData([]);
+      avisarFalloBusqueda();
     } finally {
       setLoadingInput(false);
     }
@@ -80,7 +108,9 @@ export const useAddressAutofill = ({ onSelect }) => {
       const { features } = await autofill.retrieve(suggestion, {
         sessionToken: sessionToken.current,
       });
-      const [lng, lat] = features[0].geometry.coordinates;
+      const feature = features?.[0];
+      if (!feature) throw new Error("retrieve sin resultados");
+      const [lng, lat] = feature.geometry.coordinates;
 
       sessionToken.current = crypto.randomUUID();
       setSelectedId(mapboxId);
@@ -93,6 +123,9 @@ export const useAddressAutofill = ({ onSelect }) => {
         localidad: suggestion.address_level2,
         coordenadas: { lat, lng },
       });
+    } catch (error) {
+      console.error("Error ubicando la dirección seleccionada:", error);
+      avisarFalloUbicacion();
     } finally {
       setLoadingMap(false);
     }

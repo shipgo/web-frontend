@@ -21,25 +21,22 @@ vi.mock("@contexts/auth", () => ({
 
 // El mapa (Mapbox GL) no corre en jsdom (requiere WebGL) — se stubea, no es
 // parte de lo que este test verifica (mismo criterio que `CrearViaje/index.test.jsx`).
-vi.mock("@components", async () => {
-  const actual = await vi.importActual("@components");
-  return { ...actual, Map: () => null };
-});
+vi.mock("@components/Map", () => ({ default: () => null }));
 
 // react-virtuoso no renderiza filas en jsdom (mide alturas reales vía
 // ResizeObserver, que acá es un stub) — se reemplaza por un render simple y
 // síncrono de todos los items, igual que en `CrearViaje/index.test.jsx`.
 vi.mock("react-virtuoso", () => ({
-  Virtuoso: ({ data = [], itemContent, components = {} }) => {
+  Virtuoso: ({ data = [], itemContent, components = {}, context }) => {
     if (data.length === 0 && components.EmptyPlaceholder) {
-      return <components.EmptyPlaceholder />;
+      return <components.EmptyPlaceholder context={context} />;
     }
     return (
       <div>
         {data.map((item, index) => (
           <div key={item?.id ?? index}>{itemContent(index, item)}</div>
         ))}
-        {components.Footer ? <components.Footer /> : null}
+        {components.Footer ? <components.Footer context={context} /> : null}
       </div>
     );
   },
@@ -48,9 +45,10 @@ vi.mock("react-virtuoso", () => ({
     groupContent,
     itemContent,
     components = {},
+    context,
   }) => {
     if (groupCounts.length === 0 && components.EmptyPlaceholder) {
-      return <components.EmptyPlaceholder />;
+      return <components.EmptyPlaceholder context={context} />;
     }
     const rows = [];
     let index = 0;

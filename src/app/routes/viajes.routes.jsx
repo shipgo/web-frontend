@@ -1,11 +1,12 @@
+import { lazy } from "react";
 import { Route, Switch } from "wouter";
 
-import {
-  ListaViajes,
-  CrearViaje,
-  DetalleViaje,
-  EditarViaje,
-} from "@features/viajes";
+// Un chunk por página (se importa cada una, no un índice): abrir la lista no baja
+// Mapbox GL. El `Suspense` está en `routes/index.jsx`.
+const ListaViajes = lazy(() => import("@features/viajes/pages/ListaViajes"));
+const CrearViaje = lazy(() => import("@features/viajes/pages/CrearViaje"));
+const EditarViaje = lazy(() => import("@features/viajes/pages/EditarViaje"));
+const DetalleViaje = lazy(() => import("@features/viajes/pages/DetalleViaje"));
 
 const ViajesRoutes = () => (
   <Switch>

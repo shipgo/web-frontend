@@ -79,6 +79,17 @@ describe('MapaMobile', () => {
     expect(sheet).toHaveAttribute('data-snap', 'peek');
   });
 
+  it.each(['{Enter}', ' '])('el asa cicla las alturas con la tecla "%s" (FE-38)', async (tecla) => {
+    renderIt();
+    const sheet = screen.getByTestId('map-bottom-sheet');
+    screen.getByRole('button', { name: 'Cambiar altura de la lista de viajes' }).focus();
+
+    await userEvent.keyboard(tecla);
+    expect(sheet).toHaveAttribute('data-snap', 'half');
+    await userEvent.keyboard(tecla);
+    expect(sheet).toHaveAttribute('data-snap', 'full');
+  });
+
   it('filtra la lista al buscar y actualiza el contador', async () => {
     renderIt();
     await userEvent.type(screen.getByLabelText('Buscar por patente o chofer'), 'AAA');

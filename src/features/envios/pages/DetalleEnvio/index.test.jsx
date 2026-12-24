@@ -237,6 +237,20 @@ describe("DetalleEnvio", () => {
     expect(await screen.findByText("Viaje #77")).toBeInTheDocument();
   });
 
+  it("el enlace al viaje tiene href y se activa con teclado (FE-38)", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Route path="/envios/:id" component={DetalleEnvio} />, {
+      route: "/envios/9",
+    });
+    const enlace = await screen.findByRole("link", { name: "Viaje #77" });
+    expect(enlace).toHaveAttribute("href", "/viajes/77");
+
+    enlace.focus();
+    await user.keyboard("{Enter}");
+
+    expect(window.location.pathname).toBe("/viajes/77");
+  });
+
   it("muestra un mensaje cuando el envío no está asignado a un viaje", async () => {
     envioApi.getById.mockResolvedValue({ ...EXISTING_ENVIO, detalleRecorridos: [] });
 
@@ -453,6 +467,33 @@ describe("DetalleEnvio", () => {
       await waitFor(() => {
         expect(envioApi.getById).toHaveBeenCalledTimes(2);
       });
+    });
+
+    it("FE-30: después de entregar actualiza el detalle sin pantalla de carga completa", async () => {
+      const user = userEvent.setup();
+      envioApi.entregar.mockResolvedValue({});
+      renderWithProviders(<Route path="/envios/:id" component={DetalleEnvio} />, { route: "/envios/9" });
+      await user.click(await screen.findByRole("button", { name: /entregar/i }));
+
+      let responder;
+      envioApi.getById.mockReturnValueOnce(new Promise((resolve) => (responder = resolve)));
+      const dialog = await screen.findByRole("dialog");
+      await user.type(within(dialog).getByLabelText(/dni de quien recibe/i), "30111222");
+      await user.click(within(dialog).getByRole("button", { name: "Sí, entregar" }));
+      await waitFor(() => expect(envioApi.getById).toHaveBeenCalledTimes(2));
+
+      expect(screen.getByText("Juan García")).toBeInTheDocument();
+      expect(screen.queryByText("Cargando envío...")).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      const entregar = screen.getByRole("button", { name: /^entregar$/i });
+      const fallida = screen.getByRole("button", { name: /registrar entrega fallida/i });
+      expect(entregar).toBeDisabled();
+      expect(fallida).toBeDisabled();
+
+      responder({ ...EXISTING_ENVIO, nombre: "Ana" });
+      expect(await screen.findByText("Ana García")).toBeInTheDocument();
+      expect(entregar).toBeEnabled();
+      expect(fallida).toBeEnabled();
     });
 
     it("entrega el envío mandando también la palabra de entrega si se ingresó", async () => {
