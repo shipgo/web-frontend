@@ -111,10 +111,13 @@ const MapRoute = () => {
   if (!selectedViaje) return null;
 
   const estadoVisual = getEstadoVisualViaje(selectedViaje, selectedViaje.ultimaActualizacion);
-  // Sin ubicación conocida y sin entregas, el camión sigue en el origen.
+  // Sin ubicación conocida y sin entregas, el camión sigue en el origen. Se
+  // miran también las paradas: con `con_problemas` no hay progreso (`/estado`
+  // falla) y `paradasEntregadas` queda en 0.
+  const hayEntregas =
+    paradasEntregadas > 0 || paradas.some((p) => esEstadoTerminal('recorrido', p.estado));
   const truckPos =
-    selectedViaje.currentLocation ??
-    (paradasEntregadas === 0 ? route?.waypoints[0] : null);
+    selectedViaje.currentLocation ?? (hayEntregas ? null : route?.waypoints[0]);
   const origenSucursal = viaje?.sucursal?.puntoEntrega;
 
   return (

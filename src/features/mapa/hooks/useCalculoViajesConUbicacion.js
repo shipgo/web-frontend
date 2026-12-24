@@ -7,7 +7,12 @@ import { actualizarAnclas } from '../utils/posicionRuta';
 const getChoferNombre = (chofer) =>
   chofer ? `${chofer.nombre ?? ''} ${chofer.apellido ?? ''}`.trim() : 'Sin chofer asignado';
 
-const soloData = (resultados) => resultados.map((resultado) => resultado.data);
+// Por viaje y no por índice: en el render en que cambian las consultas,
+// `combine` todavía devuelve el resultado anterior.
+const porViajeId = (resultados) =>
+  Object.fromEntries(
+    resultados.filter((r) => r.data).map((r) => [r.data.viajeId, r.data]),
+  );
 
 /**
  * Viajes en curso enriquecidos con su última ubicación conocida: prioriza el
@@ -36,20 +41,12 @@ export const useCalculoViajesConUbicacion = (viajesActivos, locationsByViajeId) 
       retry: false,
       staleTime: 30_000,
     })),
-    combine: soloData,
+    combine: porViajeId,
   });
-  const ubicacionInicialPorViajeId = useMemo(
-    () =>
-      Object.fromEntries(
-        viajesSinUbicacionLive.map((viaje, index) => [viaje.id, ubicacionesIniciales[index]]),
-      ),
-    [viajesSinUbicacionLive, ubicacionesIniciales],
-  );
-
   const viajes = useMemo(
     () =>
       viajesActivos.map((viaje) => {
-        const ubicacion = locationsByViajeId[viaje.id] ?? ubicacionInicialPorViajeId[viaje.id];
+        const ubicacion = locationsByViajeId[viaje.id] ?? ubicacionesIniciales[viaje.id];
         return {
           ...viaje,
           patente: viaje.vehiculo?.patente ?? 'Sin patente',
@@ -60,7 +57,7 @@ export const useCalculoViajesConUbicacion = (viajesActivos, locationsByViajeId) 
           velocidad: ubicacion?.velocidad ?? null,
         };
       }),
-    [viajesActivos, locationsByViajeId, ubicacionInicialPorViajeId],
+    [viajesActivos, locationsByViajeId, ubicacionesIniciales],
   );
 
   const [anclas, setAnclas] = useState({});

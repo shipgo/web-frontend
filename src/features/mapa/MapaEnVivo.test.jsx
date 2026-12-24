@@ -79,8 +79,8 @@ const detalle = (id, ...estados) => ({
   sucursal: { nombre: 'Centro', puntoEntrega: { latitud: -31.3, longitud: -64 } },
   recorridos: [PARADA_1, PARADA_2, PARADA_3].map((c, i) => recorrido(i + 1, c, estados[i])),
 });
-const ubicacion = ([longitud, latitud], segundos) => ({
-  viajeId: 1,
+const ubicacion = ([longitud, latitud], segundos, viajeId = 1) => ({
+  viajeId,
   longitud,
   latitud,
   timestamp: new Date(Date.UTC(2026, 11, 24, 12, 0, segundos)).toISOString(),
@@ -138,7 +138,7 @@ describe('Mapa en vivo', () => {
     api.getById.mockImplementation(async (id) =>
       detalle(id, 'finalizado', 'planificado', 'planificado'),
     );
-    api.getUltimaUbicacion.mockResolvedValue(ubicacion(POSICION, 0));
+    api.getUltimaUbicacion.mockImplementation(async (id) => ubicacion(POSICION, 0, id));
     api.getHistorial.mockResolvedValue([]);
     api.getEstadoViaje.mockResolvedValue({ paradasEntregadas: 1, paradasTotales: 3 });
     api.directions.mockImplementation(async (waypoints) => ruta(waypoints));
@@ -183,6 +183,41 @@ describe('Mapa en vivo', () => {
     expect(camion()).toEqual(POSICION);
     expect(api.directions).not.toHaveBeenCalled();
     expect(screen.queryByTestId('ruta')).toBeNull();
+  });
+
+  const SIN_UBICACION = new Error('404');
+  const ORIGEN = [-64, -31.3];
+
+  it('un ping de un viaje no le pasa su ubicación a otro que no tiene (FE-21)', async () => {
+    api.getUltimaUbicacion.mockImplementation(async (id) => {
+      if (id === 2) throw SIN_UBICACION;
+      return ubicacion(POSICION, 0, id);
+    });
+    api.getById.mockImplementation(async (id) =>
+      detalle(id, 'planificado', 'planificado', 'planificado'),
+    );
+    api.getEstadoViaje.mockResolvedValue({ paradasEntregadas: 0, paradasTotales: 3 });
+    renderMapa();
+    await seleccionar(2);
+    await waitFor(() => expect(screen.getByTestId('ruta')).toBeInTheDocument());
+    expect(camion()).toEqual(ORIGEN);
+
+    emit('location-update', ubicacion([-64.16, -31.46], 90));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(camion()).toEqual(ORIGEN);
+    expect(api.directions).toHaveBeenCalledTimes(1);
+  });
+
+  it('con_problemas sin GPS y con una parada entregada no dibuja el camión en el origen (FE-02)', async () => {
+    api.getUltimaUbicacion.mockRejectedValue(SIN_UBICACION);
+    api.getEstadoViaje.mockRejectedValue(new Error('409'));
+    renderMapa();
+    await seleccionar();
+
+    await waitFor(() => expect(screen.getByTestId('ruta')).toBeInTheDocument());
+    expect(trazoRuta()).toEqual([ORIGEN, PARADA_2, PARADA_3]);
+    expect(screen.queryByTestId('marker-bottom')).toBeNull();
   });
 
   it('dos pings cercanos: un solo pedido de ruta y un solo encuadre (FE-03)', async () => {

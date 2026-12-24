@@ -4,6 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ESTADOS_VIAJE_CON_TRACKING } from '@domain/estados';
 import { viajeApi } from '@api/viaje.api';
 
+const QUERY_KEY = ['viajes-en-curso'];
+const SIN_VIAJES = [];
+
 /**
  * Viajes "trackeables" (`en_camino` + `con_problemas`, ver
  * `ESTADOS_VIAJE_CON_TRACKING`) visibles para el usuario actual. El backend ya
@@ -26,9 +29,6 @@ import { viajeApi } from '@api/viaje.api';
  * @param {number} refetchTrigger - al cambiar, se refetchea el listado sin
  * vaciarlo (útil para sincronizar con eventos "viaje-iniciado" del stream SSE)
  */
-const QUERY_KEY = ['viajes-en-curso'];
-const SIN_VIAJES = [];
-
 export const useViajesEnCurso = (refetchTrigger = 0) => {
   const queryClient = useQueryClient();
 
