@@ -12,11 +12,20 @@ import { Button, Card, EmptyState } from '@mantine/core';
  * @param {string} props.listaHref - destino del listado; usar `~/…` dentro de
  *   routers anidados (ej: "~/envios").
  * @param {string} props.listaLabel - texto del botón (ej: "Volver a envíos").
+ * @param {boolean} [props.femenino] - concordancia del texto (ej: "Sucursal").
  * @param {string} [props.descripcion]
  * @param {string} [props.className]
  * @param {Object} [props.styleProps]
  */
-const RecursoNoEncontrado = ({ recurso, listaHref, listaLabel, descripcion, className, styleProps }) => (
+const RecursoNoEncontrado = ({
+  recurso,
+  femenino = false,
+  listaHref,
+  listaLabel,
+  descripcion,
+  className,
+  styleProps,
+}) => (
   <EmptyState
     mih='17rem'
     component={Card}
@@ -30,9 +39,12 @@ const RecursoNoEncontrado = ({ recurso, listaHref, listaLabel, descripcion, clas
     <EmptyState.Indicator>
       <IconFilesOff size={50} color='var(--mantine-color-dimmed)' />
     </EmptyState.Indicator>
-    <EmptyState.Title>{recurso} no encontrado</EmptyState.Title>
+    <EmptyState.Title>
+      {recurso} no {femenino ? 'encontrada' : 'encontrado'}
+    </EmptyState.Title>
     <EmptyState.Description>
-      {descripcion ?? `Este ${recurso.toLowerCase()} no existe o no tenés acceso a él.`}
+      {descripcion ??
+        `${femenino ? 'Esta' : 'Este'} ${recurso.toLowerCase()} no existe o no tenés acceso a ${femenino ? 'ella' : 'él'}.`}
     </EmptyState.Description>
     <EmptyState.Actions>
       <Button component={Link} to={listaHref} variant='light' w={{ base: '100%', sm: 'auto' }} mih={{ base: 44, sm: 'auto' }}>

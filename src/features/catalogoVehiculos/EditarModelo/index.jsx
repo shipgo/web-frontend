@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useLocation, useParams } from "wouter";
-import { Card, Text } from "@mantine/core";
 import { useForm, schemaResolver } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconX } from "@tabler/icons-react";
 
 import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
+import ScreenContainer from "@components/ScreenContainer";
+import { useEntidad } from "@hooks/useEntidad";
 import { applyApiError } from "@domain/apiError";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
 import { modeloApi } from "../api/catalogoVehiculos.api";
 import ModeloForm from "../components/ModeloForm";
+import { RECURSO_MODELO } from "../constants/recursos";
 import { MODELO_SCHEMA, MODELO_INITIAL_VALUES } from "../constants/schema";
 
 const EditarModelo = () => {
@@ -18,7 +20,6 @@ const EditarModelo = () => {
   const [, navigate] = useLocation();
 
   const [loading, setLoading] = useState(false);
-  const [loadingModelo, setLoadingModelo] = useState(true);
 
   const form = useForm({
     mode: "controlled",
@@ -26,45 +27,16 @@ const EditarModelo = () => {
     validate: schemaResolver(MODELO_SCHEMA, { sync: true }),
   });
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadModelo = async () => {
-      try {
-        setLoadingModelo(true);
-        const modelo = await modeloApi.getById(id);
-        if (cancelled) return;
-
-        form.setValues({
-          nombre: modelo.nombre || "",
-          marcaID: modelo.marca?.id?.toString() || null,
-          anio: modelo.anio ?? MODELO_INITIAL_VALUES.anio,
-        });
-        form.resetDirty();
-      } catch (error) {
-        if (cancelled) return;
-        console.error("Error cargando modelo:", error);
-        notifications.show({
-          title: "No se pudo cargar el modelo",
-          message: REINTENTAR_MAS_TARDE,
-          color: "red",
-          icon: <IconX />,
-        });
-        navigate("~/catalogo-vehiculos/modelos");
-      } finally {
-        if (!cancelled) setLoadingModelo(false);
-      }
-    };
-
-    if (id) {
-      loadModelo();
-    }
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, navigate]);
+  const { estados } = useEntidad(RECURSO_MODELO, id, modeloApi.getById, {
+    alCargar: (modelo) => {
+      form.setValues({
+        nombre: modelo.nombre || "",
+        marcaID: modelo.marca?.id?.toString() || null,
+        anio: modelo.anio ?? MODELO_INITIAL_VALUES.anio,
+      });
+      form.resetDirty();
+    },
+  });
 
   const handleSubmit = useCallback(
     async (values) => {
@@ -108,16 +80,6 @@ const EditarModelo = () => {
     navigate("~/catalogo-vehiculos/modelos");
   }, [navigate]);
 
-  if (loadingModelo) {
-    return (
-      <PageContainer>
-        <Card>
-          <Text>Cargando modelo...</Text>
-        </Card>
-      </PageContainer>
-    );
-  }
-
   return (
     <PageContainer>
       <PageBreadcrumbsHeader
@@ -127,13 +89,15 @@ const EditarModelo = () => {
         descripcion="Modificá los datos del modelo"
       />
 
-      <ModeloForm
-        form={form}
-        onSubmit={handleSubmit}
-        loading={loading}
-        onCancel={handleCancel}
-        isEdit
-      />
+      <ScreenContainer {...estados}>
+        <ModeloForm
+          form={form}
+          onSubmit={handleSubmit}
+          loading={loading}
+          onCancel={handleCancel}
+          isEdit
+        />
+      </ScreenContainer>
     </PageContainer>
   );
 };

@@ -1,14 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation, useParams } from "wouter";
-import { Card, Text } from "@mantine/core";
 import { schemaResolver } from "@mantine/form";
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconX } from "@tabler/icons-react";
 
 import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
-import RecursoNoEncontrado from "@components/RecursoNoEncontrado";
-import { isNotFoundError } from "@utils/httpErrors";
+import ScreenContainer from "@components/ScreenContainer";
+import { useEntidad } from "@hooks/useEntidad";
 import { applyApiError } from "@domain/apiError";
 import { vehiculoApi } from "@api";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
@@ -26,13 +25,18 @@ import {
   normalizarPatente,
 } from "../constants/schema";
 
+const RECURSO_VEHICULO = {
+  clave: "vehiculos",
+  nombre: "vehículo",
+  listaHref: "~/vehiculos",
+  listaLabel: "Volver a vehículos",
+};
+
 const EditarVehiculo = () => {
   const { id } = useParams();
   const [, navigate] = useLocation();
 
   const [loading, setLoading] = useState(false);
-  const [loadingVehiculo, setLoadingVehiculo] = useState(true);
-  const [notFound, setNotFound] = useState(false);
 
   const form = useVehiculoForm({
     mode: "controlled",
@@ -40,59 +44,24 @@ const EditarVehiculo = () => {
     validate: schemaResolver(VEHICULO_SCHEMA, { sync: true }),
   });
 
-  // Cargar datos del vehículo
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadVehiculo = async () => {
-      try {
-        setLoadingVehiculo(true);
-        setNotFound(false);
-        const vehiculoData = await vehiculoApi.getById(id);
-        if (cancelled) return;
-
-        form.setValues({
-          patente: vehiculoData.patente || "",
-          tipoVehiculoID: vehiculoData.tipoVehiculo?.id?.toString() || null,
-          marcaID: vehiculoData.modelo?.marca?.id?.toString() || null,
-          modeloID: vehiculoData.modelo?.id?.toString() || null,
-          combustibleID: vehiculoData.combustible?.id?.toString() || null,
-          tipoRuedaID: vehiculoData.tipoRueda?.id?.toString() || null,
-          anioCompra: vehiculoData.anioCompra || new Date().getFullYear(),
-          kilometraje: vehiculoData.kilometraje || 0,
-          cantidadRuedas: vehiculoData.cantidadRuedas || 4,
-          pesoMaximo: vehiculoData.pesoMaximo || 0,
-          consumoPromedio: vehiculoData.consumoPromedio || 0,
-        });
-        form.resetDirty();
-      } catch (error) {
-        if (cancelled) return;
-        if (isNotFoundError(error)) {
-          setNotFound(true);
-          return;
-        }
-        console.error("Error cargando vehículo:", error);
-        notifications.show({
-          title: "No se pudo cargar el vehículo",
-          message: REINTENTAR_MAS_TARDE,
-          color: "red",
-          icon: <IconX />,
-        });
-        navigate("~/vehiculos");
-      } finally {
-        if (!cancelled) setLoadingVehiculo(false);
-      }
-    };
-
-    if (id) {
-      loadVehiculo();
-    }
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  const { estados } = useEntidad(RECURSO_VEHICULO, id, vehiculoApi.getById, {
+    alCargar: (vehiculoData) => {
+      form.setValues({
+        patente: vehiculoData.patente || "",
+        tipoVehiculoID: vehiculoData.tipoVehiculo?.id?.toString() || null,
+        marcaID: vehiculoData.modelo?.marca?.id?.toString() || null,
+        modeloID: vehiculoData.modelo?.id?.toString() || null,
+        combustibleID: vehiculoData.combustible?.id?.toString() || null,
+        tipoRuedaID: vehiculoData.tipoRueda?.id?.toString() || null,
+        anioCompra: vehiculoData.anioCompra || new Date().getFullYear(),
+        kilometraje: vehiculoData.kilometraje || 0,
+        cantidadRuedas: vehiculoData.cantidadRuedas || 4,
+        pesoMaximo: vehiculoData.pesoMaximo || 0,
+        consumoPromedio: vehiculoData.consumoPromedio || 0,
+      });
+      form.resetDirty();
+    },
+  });
 
   const handleSubmit = form.onSubmit(async (values) => {
     try {
@@ -151,13 +120,7 @@ const EditarVehiculo = () => {
         }
       />
 
-      {notFound ? (
-        <RecursoNoEncontrado recurso="Vehículo" listaHref="~/vehiculos" listaLabel="Volver a vehículos" />
-      ) : loadingVehiculo ? (
-        <Card>
-          <Text c="dimmed">Cargando vehículo...</Text>
-        </Card>
-      ) : (
+      <ScreenContainer {...estados}>
         <VehiculoFormProvider form={form}>
           {/* El `<form>` envuelve el footer para que Enter envíe (submit nativo). */}
           <form onSubmit={handleSubmit} noValidate>
@@ -168,7 +131,7 @@ const EditarVehiculo = () => {
             />
           </form>
         </VehiculoFormProvider>
-      )}
+      </ScreenContainer>
     </PageContainer>
   );
 };

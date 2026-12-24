@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
 import { useParams } from "wouter";
-import { Card, Text } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
 
 import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
 import ScreenContainer from "@components/ScreenContainer";
-import { isNotFoundError } from "@utils/httpErrors";
 import { envioApi } from "@api";
+import { useEntidad } from "@hooks/useEntidad";
 import { useAvisoDeError, useCategorias } from "@hooks/useCatalogos";
 
 import EditarEnvioForm from "./components/EditarEnvioForm";
+import { RECURSO_ENVIO } from "../../constants";
 import { esEnvioEditable } from "../../utils";
 import EnvioNoEditable from "./components/EnvioNoEditable";
 
@@ -23,73 +22,16 @@ import EnvioNoEditable from "./components/EnvioNoEditable";
 const EditarEnvio = () => {
   const { id } = useParams();
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [notFound, setNotFound] = useState(false);
-  const [envio, setEnvio] = useState(null);
+  const { data: envio, noEncontrado, estados } = useEntidad(RECURSO_ENVIO, id, envioApi.getById, {
+    edicion: true,
+  });
   const { opciones: categorias, error: errorCategorias } = useCategorias();
   useAvisoDeError(errorCategorias, "No se pudieron cargar las categorías", { icon: <IconX /> });
 
-  const loadEnvio = useCallback(() => {
-    if (!id) return;
-
-    let cancelled = false;
-    setLoading(true);
-    setError(false);
-    setNotFound(false);
-
-    envioApi
-      .getById(id)
-      .then((data) => {
-        if (!cancelled) setEnvio(data);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        if (isNotFoundError(err)) {
-          setEnvio(null);
-          setNotFound(true);
-        } else {
-          console.error("Error cargando envío:", err);
-          setError(true);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-
-  useEffect(() => {
-    const cleanup = loadEnvio();
-    return cleanup;
-  }, [loadEnvio]);
-
   return (
     <PageContainer>
-      {notFound && !loading && <PageBreadcrumbsHeader entidad="Envíos" accion="Editar envío" />}
-      <ScreenContainer
-        onLoading={{ show: loading, description: 'Cargando envío...' }}
-        onNotFound={{
-          show: notFound && !loading,
-          recurso: 'Envío',
-          listaHref: '~/envios',
-          listaLabel: 'Volver a envíos',
-        }}
-        onError={{
-          show: error && !loading,
-          title: 'No se pudo cargar el envío',
-          description: 'No pudimos cargar el envío. Probá de nuevo en unos minutos.',
-          onClick: loadEnvio,
-        }}
-        onEmptyData={{
-          show: !loading && !error && !notFound && !envio,
-          title: 'Envío no encontrado',
-          description: 'No encontramos información para este envío.',
-        }}
-      >
+      {noEncontrado && <PageBreadcrumbsHeader entidad="Envíos" accion="Editar envío" />}
+      <ScreenContainer {...estados}>
         {envio && (
           <>
             {!esEnvioEditable(envio) ? (

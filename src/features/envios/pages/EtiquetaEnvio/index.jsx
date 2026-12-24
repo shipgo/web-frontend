@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useParams } from 'wouter';
 import { Alert, Box, Button } from '@mantine/core';
@@ -7,11 +6,12 @@ import { IconArrowLeft, IconInfoCircle, IconPrinter } from '@tabler/icons-react'
 import PageContainer from '@components/PageContainer';
 import PageBreadcrumbsHeader from '@components/PageBreadcrumbsHeader';
 import ScreenContainer from '@components/ScreenContainer';
-import { isNotFoundError } from '@utils/httpErrors';
+import { useEntidad } from '@hooks/useEntidad';
 import { envioApi } from '@api';
 
 import { useIsMobile } from '@hooks/useIsMobile';
 
+import { RECURSO_ENVIO } from '../../constants';
 import EtiquetaEnvio from './components/EtiquetaEnvio';
 
 const EtiquetaEnvioPage = () => {
@@ -19,61 +19,14 @@ const EtiquetaEnvioPage = () => {
   const [, navigate] = useLocation();
   const isMobile = useIsMobile();
 
-  const [envio, setEnvio] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [notFound, setNotFound] = useState(false);
-
-  const loadEnvio = useCallback(async () => {
-    if (!id) return;
-
-    try {
-      setLoading(true);
-      setError(false);
-      setNotFound(false);
-      setEnvio(await envioApi.getById(id));
-    } catch (err) {
-      if (isNotFoundError(err)) {
-        setEnvio(null);
-        setNotFound(true);
-      } else {
-        console.error('Error cargando envío:', err);
-        setError(true);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
-  useEffect(() => {
-    loadEnvio();
-  }, [loadEnvio]);
+  const { data: envio, noEncontrado, estados } = useEntidad(RECURSO_ENVIO, id, envioApi.getById);
 
   const tieneCodigo = !!envio?.codigoSeguimiento;
 
   return (
     <PageContainer>
-      {notFound && !loading && <PageBreadcrumbsHeader entidad="Envíos" accion="Etiqueta" />}
-      <ScreenContainer
-        onLoading={{ show: loading, description: 'Cargando envío...' }}
-        onNotFound={{
-          show: notFound && !loading,
-          recurso: 'Envío',
-          listaHref: '~/envios',
-          listaLabel: 'Volver a envíos',
-        }}
-        onError={{
-          show: error && !loading,
-          title: 'No se pudo cargar el envío',
-          description: 'No pudimos cargar el envío. Probá de nuevo en unos minutos.',
-          onClick: loadEnvio,
-        }}
-        onEmptyData={{
-          show: !loading && !error && !notFound && !envio,
-          title: 'Envío no encontrado',
-          description: 'No encontramos información para este envío.',
-        }}
-      >
+      {noEncontrado && <PageBreadcrumbsHeader entidad="Envíos" accion="Etiqueta" />}
+      <ScreenContainer {...estados}>
         {envio && (
           <>
             <PageBreadcrumbsHeader

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { Badge, Box, Button, Card, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
@@ -7,7 +7,7 @@ import { IconCheck, IconX } from "@tabler/icons-react";
 import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
 import ScreenContainer from "@components/ScreenContainer";
-import { isNotFoundError } from "@utils/httpErrors";
+import { useEntidad } from "@hooks/useEntidad";
 
 import { estadoBadge, normalizarEstado } from "@domain/estados";
 import { applyApiError } from "@domain/apiError";
@@ -35,20 +35,40 @@ import {
   getChoferesDeViaje,
 } from "./utils";
 
+const RECURSO_VIAJE = {
+  clave: "viajes",
+  nombre: "viaje",
+  listaHref: "~/viajes",
+  listaLabel: "Volver a viajes",
+};
+
 const EditarViaje = () => {
   const { id } = useParams();
   const [, navigate] = useLocation();
 
   const [loading, setLoading] = useState(false);
-  const [loadingViaje, setLoadingViaje] = useState(true);
-  const [errorViaje, setErrorViaje] = useState(false);
-  const [viajeNoEncontrado, setViajeNoEncontrado] = useState(false);
-  const [viajeOriginal, setViajeOriginal] = useState(null);
   // `SeccionRecursos` avisa cuando está validando la disponibilidad de la
   // ventana nueva: mientras tanto no se puede guardar (SHG-FE-128).
   const [validandoRecursos, setValidandoRecursos] = useState(false);
 
   const form = useForm({ initialValues: INITIAL_VALUES, validate });
+
+  const { data: viajeOriginal, estados } = useEntidad(RECURSO_VIAJE, id, viajeApi.getById, {
+    alCargar: (viaje) => {
+      form.setValues({
+        vehiculo: viaje.vehiculo ?? null,
+        choferes: getChoferesDeViaje(viaje),
+        fechaHoraInicioPlanificada: viaje.fechaHoraInicioPlanificada
+          ? new Date(viaje.fechaHoraInicioPlanificada)
+          : null,
+        fechaHoraFinPlanificada: viaje.fechaHoraFinPlanificada
+          ? new Date(viaje.fechaHoraFinPlanificada)
+          : null,
+        enviosIncluidos: buildEnviosIncluidosFromRecorridos(viaje.recorridos),
+      });
+      form.resetDirty();
+    },
+  });
 
   const esEditable = useMemo(
     () =>
@@ -62,49 +82,6 @@ const EditarViaje = () => {
   const viajeEstadoInfo = viajeOriginal ? estadoBadge("viaje", viajeOriginal.estado) : null;
 
   const refrescarRecursosTras409 = useRefrescarRecursosTras409();
-
-  const loadViaje = useCallback(async () => {
-    if (!id) return;
-
-    try {
-      setLoadingViaje(true);
-      setErrorViaje(false);
-      setViajeNoEncontrado(false);
-      const viaje = await viajeApi.getById(id);
-
-      setViajeOriginal(viaje);
-      if (viaje) {
-        form.setValues({
-          vehiculo: viaje.vehiculo ?? null,
-          choferes: getChoferesDeViaje(viaje),
-          fechaHoraInicioPlanificada: viaje.fechaHoraInicioPlanificada
-            ? new Date(viaje.fechaHoraInicioPlanificada)
-            : null,
-          fechaHoraFinPlanificada: viaje.fechaHoraFinPlanificada
-            ? new Date(viaje.fechaHoraFinPlanificada)
-            : null,
-          enviosIncluidos: buildEnviosIncluidosFromRecorridos(viaje.recorridos),
-        });
-        form.resetDirty();
-      }
-    } catch (err) {
-      if (isNotFoundError(err)) {
-        setViajeOriginal(null);
-        setViajeNoEncontrado(true);
-      } else {
-        console.error("Error cargando viaje:", err);
-        setErrorViaje(true);
-      }
-    } finally {
-      setLoadingViaje(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  useEffect(() => {
-    loadViaje();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
 
   const handleSubmit = useCallback(
     async (values) => {
@@ -164,26 +141,7 @@ const EditarViaje = () => {
         descripcion="Modificá los envíos, el vehículo, los choferes y las fechas planificadas del viaje."
       />
 
-      <ScreenContainer
-        onLoading={{ show: loadingViaje, description: 'Cargando viaje...' }}
-        onNotFound={{
-          show: viajeNoEncontrado && !loadingViaje,
-          recurso: 'Viaje',
-          listaHref: '~/viajes',
-          listaLabel: 'Volver a viajes',
-        }}
-        onError={{
-          show: errorViaje && !loadingViaje,
-          title: 'No se pudo cargar el viaje',
-          description: 'No pudimos cargar el viaje. Probá de nuevo en unos minutos.',
-          onClick: loadViaje,
-        }}
-        onEmptyData={{
-          show: !loadingViaje && !errorViaje && !viajeNoEncontrado && !viajeOriginal,
-          title: 'Viaje no encontrado',
-          description: 'No encontramos información para este viaje.',
-        }}
-      >
+      <ScreenContainer {...estados}>
         {viajeOriginal && (
           <>
             {!esEditable ? (
