@@ -74,10 +74,9 @@ export const useGetEnvios = (pageLimit = PAGE_LIMIT) => {
     queryKey: ['envios', JSON.stringify(normalizedParams)],
   });
 
-  const refetch = () => {
-    queryClient.removeQueries({ queryKey: ['envios'] });
-    enviosQuery.refetch();
-  };
+  // Invalida (no borra): la tabla se atenúa y se refresca sin vaciarse, y los
+  // detalles que comparten el prefijo no se pierden.
+  const refetch = () => queryClient.invalidateQueries({ queryKey: ['envios'] });
 
   return { enviosQuery, refetch, fetchExportRows, PAGE_LIMIT: pageLimit, ...paramsOptions };
 };

@@ -85,10 +85,9 @@ export const useGetUsuarios = (pageLimit = PAGE_LIMIT) => {
     queryKey: ["usuarios", JSON.stringify(normalizedParams), scopedBySucursal, activeSucursalId],
   });
 
-  const refetch = () => {
-    queryClient.removeQueries({ queryKey: ["usuarios"] });
-    usuariosQuery.refetch();
-  };
+  // Invalida (no borra): la tabla se atenúa y se refresca sin vaciarse, y los
+  // detalles que comparten el prefijo no se pierden.
+  const refetch = () => queryClient.invalidateQueries({ queryKey: ["usuarios"] });
 
   return { usuariosQuery, refetch, fetchExportRows, PAGE_LIMIT: pageLimit, ...paramsOptions };
 };
