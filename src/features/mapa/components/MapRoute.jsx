@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionIcon, Group, Stack, Text, ThemeIcon, Tooltip } from '@mantine/core';
 import { IconBuilding, IconCheck, IconPhone, IconTruck, IconX } from '@tabler/icons-react';
 import { Layer, Marker, Popup, Source, useMap } from 'react-map-gl/mapbox';
@@ -11,10 +11,9 @@ import { useSelectedViaje } from '../contexts/selectedViaje';
 import { useHistorialViaje } from '../hooks/useHistorialViaje';
 import { useViajesConUbicacion } from '../hooks/useViajesConUbicacion';
 import { getEstadoVisualViaje } from '../utils/estadoVisual';
-import { getRouteGradient } from '../utils/routeGradient';
 import { direccionDeRecorrido } from '../utils/recorridos';
 
-const StopMarker = ({ parada, index, isDelivered, onClick }) => (
+const ParadaMarker = ({ parada, index, isDelivered, onClick }) => (
   <Marker
     longitude={parada.coords[0]}
     latitude={parada.coords[1]}
@@ -46,6 +45,8 @@ const StopMarker = ({ parada, index, isDelivered, onClick }) => (
 
 // Mapbox exige color real (no `var(--...)`). Naranja del detalle del viaje.
 const HISTORIAL_COLOR = '#f76707';
+// La ruta sólo cubre lo pendiente; lo ya recorrido lo muestra el historial GPS.
+const RUTA_COLOR = '#3b82f6';
 
 /** Extiende el trazo hasta la última ubicación SSE si es distinta del último punto. */
 const trazoConUbicacion = (coordenadas, ubicacion) => {
@@ -60,9 +61,9 @@ const MapRoute = () => {
   const { viajes } = useViajesConUbicacion();
   const selectedViaje = viajes.find((v) => v.id === selectedViajeId);
 
-  const { viaje, paradas, progreso, route } = useGetRoute(
+  const { viaje, paradas, progreso, route, isRouteProvisional } = useGetRoute(
     selectedViajeId,
-    selectedViaje?.currentLocation,
+    selectedViaje?.posicionRuta,
   );
   const { coordenadas: historial } = useHistorialViaje(selectedViajeId);
   const { current: map } = useMap();
@@ -71,16 +72,12 @@ const MapRoute = () => {
   const paradasConCoords = useMemo(() => paradas.filter((p) => p.coords), [paradas]);
   const paradasEntregadas = progreso?.paradasEntregadas ?? 0;
 
-  const deliveredProgress = useMemo(() => {
-    if (!route?.legDistances || paradasEntregadas === 0) return 0;
-    const completed = route.legDistances
-      .slice(0, paradasEntregadas)
-      .reduce((sum, d) => sum + d, 0);
-    return route.totalDistance > 0 ? completed / route.totalDistance : 0;
-  }, [route, paradasEntregadas]);
+  // Encuadre ya hecho para el viaje seleccionado (`null`: todavía ninguno).
+  const encuadreRef = useRef(null);
 
   useEffect(() => {
     setSelectedParada(null);
+    encuadreRef.current = null;
     if (!map || !selectedViaje?.currentLocation) return;
     map.flyTo({ center: selectedViaje.currentLocation, zoom: 14, duration: 1200 });
     // Sólo al cambiar de viaje seleccionado: no volver a centrar la cámara
@@ -88,15 +85,21 @@ const MapRoute = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedViajeId]);
 
+  // Encuadra una sola vez por selección, con la primera ruta del viaje: las
+  // siguientes no mueven la cámara. Si esa primera salió de la sucursal porque
+  // todavía no había ubicación, se vuelve a encuadrar cuando llega.
   useEffect(() => {
-    if (!map || !route || !selectedViaje) return;
-    const truckWaypoint = route.waypoints[paradasEntregadas] ?? route.waypoints[0];
+    if (!map || !route || isRouteProvisional || !selectedViaje) return;
+    const posicion = selectedViaje.currentLocation;
+    const previo = encuadreRef.current;
+    if (previo && (previo.conPosicion || !posicion)) return;
+    encuadreRef.current = { conPosicion: !!posicion };
     const bounds = new LngLatBounds();
-    bounds.extend(truckWaypoint);
+    if (posicion) bounds.extend(posicion);
     route.waypoints.forEach((wp) => bounds.extend(wp));
     map.fitBounds(bounds, { padding: 200, duration: 2000 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, map, selectedViajeId]);
+  }, [route, map, selectedViajeId, isRouteProvisional, !!selectedViaje]);
 
   const ubicacionActual = selectedViaje?.currentLocation;
   const historialGeoJson = useMemo(() => {
@@ -108,20 +111,23 @@ const MapRoute = () => {
   if (!selectedViaje) return null;
 
   const estadoVisual = getEstadoVisualViaje(selectedViaje, selectedViaje.ultimaActualizacion);
-  const truckPos = route ? route.waypoints[paradasEntregadas] : selectedViaje.currentLocation;
+  // Sin ubicación conocida y sin entregas, el camión sigue en el origen.
+  const truckPos =
+    selectedViaje.currentLocation ??
+    (paradasEntregadas === 0 ? route?.waypoints[0] : null);
   const origenSucursal = viaje?.sucursal?.puntoEntrega;
-
-  if (!truckPos) return null;
 
   return (
     <>
-      <Marker longitude={truckPos[0]} latitude={truckPos[1]} anchor="bottom" style={{ cursor: 'default' }}>
-        <Tooltip label={`${selectedViaje.patente} · ${selectedViaje.choferNombre} · ${estadoVisual.label}`} withArrow>
-          <ThemeIcon color={estadoVisual.color} size="lg" radius="xl">
-            <IconTruck size={18} />
-          </ThemeIcon>
-        </Tooltip>
-      </Marker>
+      {truckPos && (
+        <Marker longitude={truckPos[0]} latitude={truckPos[1]} anchor="bottom" style={{ cursor: 'default' }}>
+          <Tooltip label={`${selectedViaje.patente} · ${selectedViaje.choferNombre} · ${estadoVisual.label}`} withArrow>
+            <ThemeIcon color={estadoVisual.color} size="lg" radius="xl">
+              <IconTruck size={18} />
+            </ThemeIcon>
+          </Tooltip>
+        </Marker>
+      )}
 
       {origenSucursal && paradasEntregadas > 0 && (
         <Marker
@@ -138,7 +144,7 @@ const MapRoute = () => {
       )}
 
       {paradasConCoords.map((parada, i) => (
-        <StopMarker
+        <ParadaMarker
           key={parada.id ?? `stop-${i}`}
           parada={parada}
           index={i}
@@ -207,14 +213,14 @@ const MapRoute = () => {
       )}
 
       {route && (
-        <Source type="geojson" data={route.geometry} lineMetrics={true}>
+        <Source type="geojson" data={route.geometry}>
           <Layer
             id="route"
             type="line"
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
             paint={{
               'line-width': 4,
-              'line-gradient': getRouteGradient(deliveredProgress),
+              'line-color': RUTA_COLOR,
             }}
           />
           <Layer

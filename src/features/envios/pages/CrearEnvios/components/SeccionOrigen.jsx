@@ -26,13 +26,12 @@ import { useFieldSize } from "@components/useFieldSize";
 import { useIsMobile } from "@hooks/useIsMobile";
 import ScreenContainer from "@components/ScreenContainer";
 import { provinciaApi, localidadApi } from "@api";
+import { DEFAULT_CENTER } from "@constants/map";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
 import { TIPO_ENTREGA, TIPO_ENTREGA_OPTIONS } from "@features/envios/constants";
 import { useEnvioFormContext } from "../contexts/CrearEnvioContext";
 import { useAddressAutofill } from "../hooks/useAddressAutofill";
 import { useSucursalesParaEntrega } from "../hooks/useSucursalesParaEntrega";
-
-const DEFAULT_CENTER = { lat: -32.40949761013196, lng: -63.24437044777056 };
 
 const normalizeText = (text) => {
   if (!text || typeof text !== "string") return "";
