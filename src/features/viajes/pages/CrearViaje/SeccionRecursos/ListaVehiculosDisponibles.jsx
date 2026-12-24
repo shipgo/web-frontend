@@ -11,6 +11,54 @@ import { useFormContext } from "../contexts/EnviosFormContext";
 import { motivoNoDisponible } from "@features/vehiculos/utils/mantenimiento";
 import useEnviosStats from "../hooks/useEnviosStats";
 
+// FE-24: a nivel de módulo, para que Virtuoso no desmonte y monte estas partes
+// en cada render. Los datos llegan por `context`.
+const EmptyPlaceholder = ({ context }) => {
+  const { sinDisponibles, isFetching, isError, refetch, fechasSeleccionadas } =
+    context;
+
+  return (
+    <ScreenContainer
+      styleProps={{
+        h: "100%",
+      }}
+      onLoading={{
+        show: isFetching,
+        description: "Cargando vehículos disponibles...",
+      }}
+      onError={{
+        show: isError,
+        onClick: refetch,
+        title: "No pudimos cargar los vehículos",
+        description: REINTENTAR_MAS_TARDE,
+      }}
+      onEmptyData={{
+        show: !isFetching && !isError && sinDisponibles,
+        title: fechasSeleccionadas
+          ? "No hay vehículos disponibles"
+          : "Seleccioná las fechas del viaje",
+        description: fechasSeleccionadas
+          ? "No hay vehículos disponibles en las fechas elegidas."
+          : "Completá la salida y la llegada planificadas en \"Detalles del viaje\" para ver los vehículos disponibles.",
+      }}
+    />
+  );
+};
+
+const Footer = ({ context }) => {
+  const { isFetching, isError, total } = context;
+
+  if (isFetching || isError || total === 0) return null;
+
+  return (
+    <Center h="72px">
+      <Text c="dimmed">No hay más vehículos disponibles.</Text>
+    </Center>
+  );
+};
+
+const COMPONENTS = { Item: VirtuosoItem, EmptyPlaceholder, Footer };
+
 const ListaVehiculosDisponibles = ({
   vehiculos,
   enMantenimiento = [],
@@ -37,44 +85,14 @@ const ListaVehiculosDisponibles = ({
     <Virtuoso
       data={items}
       style={{ flex: 1 }}
-      components={{
-        Item: VirtuosoItem,
-        EmptyPlaceholder: () => (
-          <ScreenContainer
-            styleProps={{
-              h: "100%",
-            }}
-            onLoading={{
-              show: isFetching,
-              description: "Cargando vehículos disponibles...",
-            }}
-            onError={{
-              show: isError,
-              onClick: refetch,
-              title: "No pudimos cargar los vehículos",
-              description:
-                REINTENTAR_MAS_TARDE,
-            }}
-            onEmptyData={{
-              show: !isFetching && !isError && vehiculos.length === 0,
-              title: fechasSeleccionadas
-                ? "No hay vehículos disponibles"
-                : "Seleccioná las fechas del viaje",
-              description: fechasSeleccionadas
-                ? "No hay vehículos disponibles en las fechas elegidas."
-                : "Completá la salida y la llegada planificadas en \"Detalles del viaje\" para ver los vehículos disponibles.",
-            }}
-          />
-        ),
-        Footer: () => {
-          if (isFetching || isError || items.length === 0) return null;
-
-          return (
-            <Center h="72px">
-              <Text c="dimmed">No hay más vehículos disponibles.</Text>
-            </Center>
-          );
-        },
+      components={COMPONENTS}
+      context={{
+        sinDisponibles: vehiculos.length === 0,
+        total: items.length,
+        isFetching,
+        isError,
+        refetch,
+        fechasSeleccionadas,
       }}
       itemContent={(_, vehicle) => {
         const enMant = enMantenimiento.some((v) => v.id === vehicle.id);

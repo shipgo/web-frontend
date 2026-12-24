@@ -13,19 +13,21 @@ vi.mock("../hooks/useGetVehiculosDisponibles", () => ({
 vi.mock("../hooks/useGetVehiculosEnMantenimiento", () => ({
   useGetVehiculosEnMantenimiento: (...args) => mockEnMantenimiento(...args),
 }));
+const componentsRecibidos = [];
 // react-virtuoso no renderiza filas en jsdom (mide alturas reales): se
 // reemplaza por un render simple y síncrono, igual que en `CrearViaje/index.test.jsx`.
 vi.mock("react-virtuoso", () => ({
-  Virtuoso: ({ data = [], itemContent, components = {} }) => {
+  Virtuoso: ({ data = [], itemContent, components = {}, context }) => {
+    componentsRecibidos.push(components);
     if (data.length === 0 && components.EmptyPlaceholder) {
-      return <components.EmptyPlaceholder />;
+      return <components.EmptyPlaceholder context={context} />;
     }
     return (
       <div>
         {data.map((item, index) => (
           <div key={item?.id ?? index}>{itemContent(index, item)}</div>
         ))}
-        {components.Footer ? <components.Footer /> : null}
+        {components.Footer ? <components.Footer context={context} /> : null}
       </div>
     );
   },
@@ -179,5 +181,49 @@ describe("ListadoVehiculos — alto de la tarjeta en mobile", () => {
 
     const motivo = await screen.findByText(/en mantenimiento hasta/i);
     expect(motivo.closest(".mantine-Badge-root")).toHaveStyle({ whiteSpace: "normal" });
+  });
+});
+
+describe("ListadoVehiculos — teclado (FE-12) y Virtuoso (FE-24)", () => {
+  let form;
+  const HarnessTeclado = () => {
+    form = useForm({ initialValues: { vehiculo: null, enviosIncluidos: new Map() } });
+    return (
+      <FormProvider form={form}>
+        <ListadoVehiculos />
+      </FormProvider>
+    );
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    componentsRecibidos.length = 0;
+    mobile.value = false;
+    mockDisponibles.mockReturnValue(consulta([KANGOO]));
+    mockEnMantenimiento.mockReturnValue(
+      consulta([{ ...HILUX, mantenimiento: { fechaHoraFin: "2026-08-12T08:00:00" } }]),
+    );
+  });
+
+  it("se elige el vehículo con Espacio y el que está en mantenimiento no recibe foco", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<HarnessTeclado />);
+    const kangoo = await screen.findByRole("button", { name: /AA111AA/ });
+
+    kangoo.focus();
+    await user.keyboard(" ");
+
+    expect(form.values.vehiculo).toEqual(KANGOO);
+    expect(kangoo).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /BB222BB/ })).toBeDisabled();
+  });
+
+  it("pasa siempre el mismo objeto `components` a Virtuoso", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<HarnessTeclado />);
+    await user.click(await screen.findByText(/AA111AA/));
+
+    expect(componentsRecibidos.length).toBeGreaterThan(1);
+    expect(new Set(componentsRecibidos).size).toBe(1);
   });
 });
