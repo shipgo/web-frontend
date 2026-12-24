@@ -7,8 +7,7 @@ import ScreenContainer from './ScreenContainer';
 /**
  * Lista responsive: tabla en escritorio, tarjetas en mobile.
  *
- * `GridData` NO sirve para esto (es la grilla clave/valor de los detalles), por
- * eso la lógica vive acá. Envuelve a `ScreenContainer` (estados cargando / error /
+ * Envuelve a `ScreenContainer` (estados cargando / error /
  * vacío / vacío con filtros, mismas props) y no toca la tabla existente: la pantalla
  * pasa su tabla como `children` y, opcionalmente, `renderCard`.
  *

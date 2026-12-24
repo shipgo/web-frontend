@@ -16,6 +16,7 @@
 pnpm dev      # dev server
 pnpm build    # production build
 pnpm lint     # ESLint
+pnpm test     # tests (Vitest)
 ```
 
 ## Project Structure
@@ -30,7 +31,7 @@ src/
 │   ├── layout/       # AppShell layout + Header
 │   ├── providers/    # AuthProvider
 │   ├── routes/       # route definitions per feature
-│   └── utils/        # maps, dates helpers
+│   └── utils/        # dates helpers
 └── features/
     ├── envios/       # shipment management
     ├── viajes/       # trip management

@@ -14,9 +14,6 @@
  *   nada mandarlo siempre.
  */
 
-/** Site key de test de Cloudflare que SIEMPRE pasa (útil sin red real). */
-export const CAPTCHA_TEST_SITE_KEY = "1x00000000000000000000AA";
-
 /** Nombre del header acordado con el backend para el token de captcha. */
 export const CAPTCHA_TOKEN_HEADER = "X-Captcha-Token";
 
