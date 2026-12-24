@@ -93,7 +93,8 @@ describe("Listas de envíos de Crear viaje", () => {
     );
 
     await user.tab();
-    expect(screen.getAllByRole("button", { name: "Quitar envío" })[0]).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Quitar envío SHG-1" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Quitar envío SHG-2" })).toBeInTheDocument();
     await user.keyboard("{Enter}");
 
     expect([...form.values.enviosIncluidos.get("local_5").packages.keys()]).toEqual([201]);

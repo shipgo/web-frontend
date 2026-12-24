@@ -10,13 +10,14 @@ import { formatDestinoEnvio } from "@features/envios/utils";
 const ItemPaquete = ({ item, onRemove, isIncludedInTrip = false }) => {
   const isMobile = useIsMobile();
   const esRetiroSucursal = item.tipoEntrega === TIPO_ENTREGA.SUCURSAL;
+  const codigo = item.codigoSeguimiento ?? `#${item.id}`;
 
   return (
     <>
       <Stack gap="0.25rem" mr="auto">
         <Group gap="xs">
           <Text size="sm" fw="500">
-            {item.codigoSeguimiento ?? `#${item.id}`}
+            {codigo}
           </Text>
 
           {isIncludedInTrip && (
@@ -40,7 +41,7 @@ const ItemPaquete = ({ item, onRemove, isIncludedInTrip = false }) => {
         <ActionIcon
           color="red"
           size={isMobile ? 44 : undefined}
-          aria-label="Quitar envío"
+          aria-label={`Quitar envío ${codigo}`}
           variant="transparent"
           onClick={onRemove}
         >
