@@ -1,29 +1,14 @@
-import { Fragment } from "react";
-import {
-  ActionIcon,
-  Checkbox,
-  Menu,
-  Stack,
-  Table,
-  Text,
-} from "@mantine/core";
-import { IconDotsVertical } from "@tabler/icons-react";
-import { useLocation } from "wouter";
+import { Checkbox, Stack, Table, Text } from "@mantine/core";
+
+import EnlaceFila from "@components/EnlaceFila";
+import FilaClickable from "@components/FilaClickable";
+import RowActionsMenu from "@components/RowActionsMenu";
 
 import { EMPTY } from "@domain/format";
 import { timeFromNow, toLocalDate } from "@utils/dates";
-import { ACTIONS } from "./actions";
-import { useDeleteSucursal } from "../hooks/useDeleteSucursal";
+import { useSucursalRowActions } from "../hooks/useSucursalRowActions";
 
-const COLUMNS = [
-  "",
-  "Nombre",
-  "Dirección",
-  "Provincia",
-  "Teléfono",
-  "Fecha de registro",
-  "Acciones",
-];
+const COLUMNS = ["Nombre", "Dirección", "Provincia", "Teléfono", "Fecha de registro"];
 
 const ListaSucursalesTabla = ({
   items = [],
@@ -32,45 +17,7 @@ const ListaSucursalesTabla = ({
   onToggleAll = () => {},
   onRefresh,
 }) => {
-  const [, navigate] = useLocation();
-  const { openDeleteModal } = useDeleteSucursal(onRefresh);
-
-  const handleAction = (action, item) => {
-    switch (action) {
-      case "Ver detalles":
-        navigate(`~/sucursales/${item.id}`);
-        break;
-      case "Editar":
-        navigate(`~/sucursales/${item.id}/editar`);
-        break;
-      case "Eliminar":
-        openDeleteModal(item);
-        break;
-      default:
-        break;
-    }
-  };
-
-  if (items.length === 0) {
-    return (
-      <Table>
-        <Table.Thead>
-          <Table.Tr>
-            {COLUMNS.map((column) => (
-              <Table.Th key={column}>{column}</Table.Th>
-            ))}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          <Table.Tr>
-            <Table.Td colSpan={COLUMNS.length} style={{ textAlign: "center" }}>
-              No hay sucursales para mostrar
-            </Table.Td>
-          </Table.Tr>
-        </Table.Tbody>
-      </Table>
-    );
-  }
+  const { getActions } = useSucursalRowActions(onRefresh);
 
   const allSelected = items.length > 0 && items.every((i) => selectedIds.has(i.id));
   const indeterminate = !allSelected && items.some((i) => selectedIds.has(i.id));
@@ -81,11 +28,17 @@ const ListaSucursalesTabla = ({
       <Table.Thead>
         <Table.Tr>
           <Table.Th w={40}>
-            <Checkbox checked={allSelected} indeterminate={indeterminate} onChange={onToggleAll} />
+            <Checkbox
+              aria-label="Seleccionar todas las sucursales"
+              checked={allSelected}
+              indeterminate={indeterminate}
+              onChange={onToggleAll}
+            />
           </Table.Th>
-          {COLUMNS.slice(1).map((column) => (
+          {COLUMNS.map((column) => (
             <Table.Th key={column}>{column}</Table.Th>
           ))}
+          <Table.Th w={100}>Acciones</Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
@@ -108,17 +61,27 @@ const ListaSucursalesTabla = ({
             item.fechaCreacion || item.createdAt || item.fecha;
 
           return (
-            <Table.Tr
+            <FilaClickable
               key={item.id}
               bg={selectedIds.has(item.id) ? "var(--mantine-color-blue-light)" : undefined}
+              href={`~/sucursales/${item.id}`}
             >
-              <Table.Td>
-                <Checkbox checked={selectedIds.has(item.id)} onChange={() => onToggle(item.id)} />
+              <Table.Td data-sin-navegacion>
+                <Checkbox
+                  aria-label={`Seleccionar sucursal ${nombre}`}
+                  checked={selectedIds.has(item.id)}
+                  onChange={() => onToggle(item.id)}
+                />
               </Table.Td>
 
               <Table.Td>
                 <Text size="sm" fw={600}>
-                  {nombre}
+                  <EnlaceFila
+                    href={`~/sucursales/${item.id}`}
+                    label={`Ver detalle de la sucursal ${nombre}`}
+                  >
+                    {nombre}
+                  </EnlaceFila>
                 </Text>
               </Table.Td>
 
@@ -156,39 +119,10 @@ const ListaSucursalesTabla = ({
                 )}
               </Table.Td>
 
-              <Table.Td>
-                <Menu shadow="md" width={200}>
-                  <Menu.Target>
-                    <ActionIcon
-                      variant="subtle"
-                      size="input-sm"
-                      aria-label={`Acciones de ${nombre}`}
-                    >
-                      <IconDotsVertical size={18} />
-                    </ActionIcon>
-                  </Menu.Target>
-
-                  <Menu.Dropdown>
-                    {ACTIONS.map(({ name, items: actionItems }, index) => (
-                      <Fragment key={name}>
-                        <Menu.Label>{name}</Menu.Label>
-                        {actionItems.map(({ icon, label, color }) => (
-                          <Menu.Item
-                            key={label}
-                            color={color}
-                            leftSection={icon}
-                            onClick={() => handleAction(label, item)}
-                          >
-                            {label}
-                          </Menu.Item>
-                        ))}
-                        {index === 0 && <Menu.Divider />}
-                      </Fragment>
-                    ))}
-                  </Menu.Dropdown>
-                </Menu>
+              <Table.Td data-sin-navegacion>
+                <RowActionsMenu actions={getActions(item)} ariaLabel={`Acciones de ${nombre}`} />
               </Table.Td>
-            </Table.Tr>
+            </FilaClickable>
           );
         })}
       </Table.Tbody>
