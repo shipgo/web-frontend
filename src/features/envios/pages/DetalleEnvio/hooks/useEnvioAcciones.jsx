@@ -1,58 +1,16 @@
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
-import { IconAlertTriangle, IconCheck, IconX } from '@tabler/icons-react';
+import { IconCheck } from '@tabler/icons-react';
 
 import { useIsMobile } from '@hooks/useIsMobile';
 import { envioApi } from '@api';
+import { crearManejadorDeAccion } from '@utils/crearManejadorDeAccion';
 
 import ConfirmarRetiroModalBody from '../components/ConfirmarRetiroModalBody';
 import EntregarModalBody from '../components/EntregarModalBody';
 import FalloEntregaModalBody from '../components/FalloEntregaModalBody';
 
-/**
- * Notifica según el resultado de una transición de estado de Envío.
- * Mismo criterio que `useViajeAcciones` (`SHG-FE-012`): `SHG-FE-021` (helper
- * global de parseo de errores) todavía no existe.
- *
- * - `409` → el envío no está en un estado que permita la transición → toast
- *   de **warning** con el mensaje del backend (no es un error inesperado).
- * - `403` → rol sin permiso para la acción → toast de error puntual.
- * - Resto → error genérico (`console.error` + toast).
- */
-const handleAccionError = (error, accionLabel, estadosPermitidos) => {
-  const status = error.response?.status;
-  const backendMessage = error.response?.data?.message;
-
-  if (status === 409) {
-    notifications.show({
-      title: 'Acción no disponible',
-      message:
-        backendMessage ||
-        `Solo se puede ${accionLabel} cuando el envío está ${estadosPermitidos}.`,
-      color: 'yellow',
-      icon: <IconAlertTriangle />,
-    });
-    return;
-  }
-
-  if (status === 403) {
-    notifications.show({
-      title: 'Acción no permitida',
-      message: backendMessage || 'No tenés permiso para hacer esto.',
-      color: 'red',
-      icon: <IconX />,
-    });
-    return;
-  }
-
-  console.error(`Error al ${accionLabel}:`, error);
-  notifications.show({
-    title: 'No se pudo completar la acción',
-    message: backendMessage || `No se pudo ${accionLabel}. Probá de nuevo en unos minutos.`,
-    color: 'red',
-    icon: <IconX />,
-  });
-};
+const handleAccionError = crearManejadorDeAccion('envío');
 
 /**
  * Acciones de ciclo de vida de Envío disponibles en `DetalleEnvio` (`SHG-FE-007`).
