@@ -2,15 +2,13 @@ import { useLocation } from 'wouter';
 
 import ResponsiveList from '@components/ResponsiveList';
 import ListCard from '@components/ListCard';
-import RowActionsMenu from '@components/RowActionsMenu';
 import { estadoBadge } from '@domain/estados';
 import { toLocalDate } from '@utils/dates';
-import { formatDestinoEnvio } from '@features/envios/utils';
+import { formatDestinoEnvio, getFechaAlta } from '@features/envios/utils';
 import { TIPO_ENTREGA } from '@features/envios/constants';
 
-import { useDeleteEnvio } from '../hooks/useDeleteEnvio';
+import { useEnvioRowActions } from '../hooks/useEnvioRowActions';
 import ListaEnviosTabla from './ListaEnviosTabla';
-import { getActionsForRow, getFechaAlta } from './envioRowHelpers';
 
 /**
  * Lista de envíos responsive: la tabla de siempre en escritorio y una tarjeta
@@ -27,21 +25,7 @@ const ListaEnviosLista = ({
   ...screenProps
 }) => {
   const [, navigate] = useLocation();
-  const { confirmDelete } = useDeleteEnvio(onRefresh);
-
-  const getActions = (envio) => (
-    <RowActionsMenu
-      actions={getActionsForRow(envio, {
-        onVerDetalles: () => navigate(`~/envios/${envio.id}`),
-        onImprimirEtiqueta: () => navigate(`~/envios/${envio.id}/etiqueta`),
-        onEditar: () => navigate(`~/envios/editar/${envio.id}`),
-        onEliminar: () => confirmDelete(envio),
-        onLocalizar: (viajeId) => navigate(`~/mapa?viaje=${viajeId}`),
-      })}
-      width={160}
-      ariaLabel={`Acciones de ${envio.codigoSeguimiento}`}
-    />
-  );
+  const getActions = useEnvioRowActions(onRefresh);
 
   const renderCard = (envio, { selected, onToggle: toggle, actions }) => {
     const destino = envio.destino ?? {};

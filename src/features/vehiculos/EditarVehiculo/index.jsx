@@ -15,7 +15,7 @@ import { REINTENTAR_MAS_TARDE } from "@copy/common";
 
 import VehiculoForm from "../components/VehiculoForm";
 import Footer from "../components/Footer";
-import { notificarFormularioInvalido } from "../components/notificarFormularioInvalido";
+import { notificarFormularioInvalido } from "@utils/notificarFormularioInvalido";
 import {
   VehiculoFormProvider,
   useVehiculoForm,
@@ -42,11 +42,14 @@ const EditarVehiculo = () => {
 
   // Cargar datos del vehículo
   useEffect(() => {
+    let cancelled = false;
+
     const loadVehiculo = async () => {
       try {
         setLoadingVehiculo(true);
         setNotFound(false);
         const vehiculoData = await vehiculoApi.getById(id);
+        if (cancelled) return;
 
         form.setValues({
           patente: vehiculoData.patente || "",
@@ -63,6 +66,7 @@ const EditarVehiculo = () => {
         });
         form.resetDirty();
       } catch (error) {
+        if (cancelled) return;
         if (isNotFoundError(error)) {
           setNotFound(true);
           return;
@@ -76,13 +80,17 @@ const EditarVehiculo = () => {
         });
         navigate("~/vehiculos");
       } finally {
-        setLoadingVehiculo(false);
+        if (!cancelled) setLoadingVehiculo(false);
       }
     };
 
     if (id) {
       loadVehiculo();
     }
+
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -151,12 +159,14 @@ const EditarVehiculo = () => {
         </Card>
       ) : (
         <VehiculoFormProvider form={form}>
-          <VehiculoForm />
-          <Footer
-            onSubmit={handleSubmit}
-            isSubmitting={loading}
-            submitLabel="Guardar cambios"
-          />
+          {/* El `<form>` envuelve el footer para que Enter envíe (submit nativo). */}
+          <form onSubmit={handleSubmit} noValidate>
+            <VehiculoForm />
+            <Footer
+              isSubmitting={loading}
+              submitLabel="Guardar cambios"
+            />
+          </form>
         </VehiculoFormProvider>
       )}
     </PageContainer>

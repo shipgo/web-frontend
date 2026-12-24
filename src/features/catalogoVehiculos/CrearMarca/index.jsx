@@ -7,6 +7,8 @@ import { IconCheck, IconX } from "@tabler/icons-react";
 import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
 import { applyApiError } from "@domain/apiError";
+import { useQueryClient } from "@tanstack/react-query";
+import { catalogoKeys } from "@hooks/useCatalogos";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
 import { marcaApi } from "../api/catalogoVehiculos.api";
 import MarcaForm from "../components/MarcaForm";
@@ -14,6 +16,7 @@ import { MARCA_SCHEMA, MARCA_INITIAL_VALUES } from "../constants/schema";
 
 const CrearMarca = () => {
   const [, navigate] = useLocation();
+  const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
 
   const form = useForm({
@@ -28,6 +31,7 @@ const CrearMarca = () => {
         setLoading(true);
 
         await marcaApi.save({ nombre: values.nombre });
+        queryClient.invalidateQueries({ queryKey: catalogoKeys.marcas });
 
         notifications.show({
           title: "Marca creada",
@@ -51,7 +55,7 @@ const CrearMarca = () => {
         setLoading(false);
       }
     },
-    [navigate, form]
+    [navigate, form, queryClient]
   );
 
   const handleCancel = useCallback(() => {

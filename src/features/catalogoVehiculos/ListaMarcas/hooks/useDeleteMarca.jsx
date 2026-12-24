@@ -4,6 +4,8 @@ import { notifications } from "@mantine/notifications";
 import { IconCheck, IconX } from "@tabler/icons-react";
 
 import { marcaApi } from "../../api/catalogoVehiculos.api";
+import { useQueryClient } from "@tanstack/react-query";
+import { catalogoKeys } from "@hooks/useCatalogos";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
 
 /**
@@ -14,6 +16,7 @@ import { REINTENTAR_MAS_TARDE } from "@copy/common";
  * y se muestra tal cual en el toast.
  */
 export const useDeleteMarca = (onSuccess) => {
+  const queryClient = useQueryClient();
   const openDeleteModal = (marca) => {
     const nombre = marca.nombre || "Sin nombre";
 
@@ -31,7 +34,7 @@ export const useDeleteMarca = (onSuccess) => {
       onConfirm: async () => {
         try {
           await marcaApi.delete(marca.id);
-
+        queryClient.invalidateQueries({ queryKey: catalogoKeys.marcas });
           notifications.show({
             title: "Marca eliminada",
             message: "La marca se eliminó correctamente.",

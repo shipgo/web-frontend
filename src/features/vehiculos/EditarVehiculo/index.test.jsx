@@ -152,4 +152,20 @@ describe("EditarVehiculo", () => {
       screen.queryByText(/una moto tiene que tener 2 ruedas/i)
     ).not.toBeInTheDocument();
   });
+
+  it("FE-39: Enter en un campo de texto guarda una sola vez", async () => {
+    const user = userEvent.setup();
+    vehiculoApi.update.mockReturnValue(new Promise(() => {}));
+    renderWithProviders(
+      <Route path="/vehiculos/:id/editar" component={EditarVehiculo} />,
+      { route: "/vehiculos/7/editar" }
+    );
+
+    const patente = await screen.findByDisplayValue("AB123CD");
+    await waitFor(() => expect(modeloApi.getAll).toHaveBeenCalled());
+    await user.type(patente, "{Enter}");
+    await user.type(patente, "{Enter}");
+
+    expect(vehiculoApi.update).toHaveBeenCalledTimes(1);
+  });
 });

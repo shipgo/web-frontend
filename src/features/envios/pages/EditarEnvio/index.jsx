@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "wouter";
 import { Card, Text } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
 import { IconX } from "@tabler/icons-react";
 
 import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
 import ScreenContainer from "@components/ScreenContainer";
 import { isNotFoundError } from "@utils/httpErrors";
-import { envioApi, categoriaApi } from "@api";
-import { REINTENTAR_MAS_TARDE } from "@copy/common";
+import { envioApi } from "@api";
+import { useAvisoDeError, useCategorias } from "@hooks/useCatalogos";
 
 import EditarEnvioForm from "./components/EditarEnvioForm";
 import { esEnvioEditable } from "../../utils";
@@ -28,7 +27,8 @@ const EditarEnvio = () => {
   const [error, setError] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [envio, setEnvio] = useState(null);
-  const [categorias, setCategorias] = useState([]);
+  const { opciones: categorias, error: errorCategorias } = useCategorias();
+  useAvisoDeError(errorCategorias, "No se pudieron cargar las categorías", { icon: <IconX /> });
 
   const loadEnvio = useCallback(() => {
     if (!id) return;
@@ -61,24 +61,6 @@ const EditarEnvio = () => {
       cancelled = true;
     };
   }, [id]);
-
-  useEffect(() => {
-    categoriaApi
-      .getAll()
-      .then((data) =>
-        setCategorias(
-          (data ?? []).map((c) => ({ value: String(c.id), label: c.nombre })),
-        ),
-      )
-      .catch(() => {
-        notifications.show({
-          title: "No se pudieron cargar las categorías",
-          message: REINTENTAR_MAS_TARDE,
-          color: "red",
-          icon: <IconX />,
-        });
-      });
-  }, []);
 
   useEffect(() => {
     const cleanup = loadEnvio();

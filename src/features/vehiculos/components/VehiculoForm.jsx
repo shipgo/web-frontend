@@ -12,12 +12,12 @@ import { notifications } from "@mantine/notifications";
 
 import { useFieldSize } from "@components/useFieldSize";
 import { useIsMobile } from "@hooks/useIsMobile";
-import FormSections from "./FormSections";
-import { useFormSections } from "./useFormSections";
+import FormSections from "@components/FormSections";
+import { useFormSections } from "@hooks/useFormSections";
+import { useAvisoDeError, useMarcas, useModelos } from "@hooks/useCatalogos";
+import { filterIgnoreAccents } from "@utils/text";
 import {
   combustibleApi,
-  marcaApi,
-  modeloApi,
   tipoRuedaApi,
   tipoVehiculoApi,
 } from "../api/vehiculos.api";
@@ -27,29 +27,6 @@ import {
   setCategoriaPorTipoVehiculoId,
 } from "../constants/schema";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
-
-const normalizeText = (text) => {
-  if (!text || typeof text !== "string") return "";
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-};
-
-const filterIgnoreAccents = ({ options, search }) => {
-  if (!search) return options;
-
-  const normalizedSearch = normalizeText(search);
-  const splittedSearch = normalizedSearch.trim().split(" ");
-
-  return options.filter((option) => {
-    const normalizedLabel = normalizeText(option.label || "");
-    const words = normalizedLabel.trim().split(" ");
-    return splittedSearch.every((searchWord) =>
-      words.some((word) => word.includes(searchWord))
-    );
-  });
-};
 
 /**
  * Cuerpo del formulario de vehículos (crear / editar). Toma el form del
@@ -64,13 +41,18 @@ const VehiculoForm = () => {
   const size = useFieldSize();
   const isMobile = useIsMobile();
 
-  const [catalogsLoading, setCatalogsLoading] = useState(true);
+  const [loadingCatalogos, setCatalogsLoading] = useState(true);
   const [tiposVehiculo, setTiposVehiculo] = useState([]);
   const [categoriaPorTipoId, setCategoriaPorTipoId] = useState({});
-  const [marcas, setMarcas] = useState([]);
-  const [modelos, setModelos] = useState([]);
   const [combustibles, setCombustibles] = useState([]);
   const [tiposRueda, setTiposRueda] = useState([]);
+  const marcasQuery = useMarcas();
+  const modelosQuery = useModelos(form.values.marcaID);
+  const marcas = marcasQuery.opciones;
+  const modelos = modelosQuery.opciones;
+  const catalogsLoading = loadingCatalogos || marcasQuery.isLoading;
+  useAvisoDeError(marcasQuery.error, "No se pudieron cargar las opciones del formulario");
+  useAvisoDeError(modelosQuery.error, "No se pudieron cargar los modelos");
 
   // Categoría (`"moto"` | `"automotor"`) del `tipoVehiculo` actualmente
   // seleccionado — impulsa la validación/UI condicional de `cantidadRuedas`
@@ -84,10 +66,9 @@ const VehiculoForm = () => {
       try {
         setCatalogsLoading(true);
 
-        const [tiposVehiculoRes, marcasRes, combustiblesRes, tiposRuedaRes] =
+        const [tiposVehiculoRes, combustiblesRes, tiposRuedaRes] =
           await Promise.all([
             tipoVehiculoApi.getAll(),
-            marcaApi.getAll(),
             combustibleApi.getAll(),
             tipoRuedaApi.getAll(),
           ]);
@@ -110,13 +91,6 @@ const VehiculoForm = () => {
         setCategoriaPorTipoVehiculoId(categoriaPorId);
         setCategoriaPorTipoId(categoriaPorId);
 
-        setMarcas(
-          marcasRes.map((m) => ({
-            value: m.id.toString(),
-            label: m.nombre,
-          }))
-        );
-
         setCombustibles(
           combustiblesRes.map((c) => ({
             value: c.id.toString(),
@@ -133,6 +107,7 @@ const VehiculoForm = () => {
       } catch (error) {
         console.error("Error cargando catálogos:", error);
         notifications.show({
+          id: "No se pudieron cargar las opciones del formulario",
           title: "No se pudieron cargar las opciones del formulario",
           message: REINTENTAR_MAS_TARDE,
           color: "red",
@@ -144,39 +119,6 @@ const VehiculoForm = () => {
 
     loadCatalogs();
   }, []);
-
-  // Cargar modelos cuando cambia la marca.
-  // `GET /api/modelo/all?marcaId=<id>` — filtro `ModeloFilter.marcaId` (exact
-  // match), resuelto por `SHG-BE-007`. No hay path dedicado `/modelo/marca/{id}`.
-  useEffect(() => {
-    const loadModelos = async () => {
-      const marcaID = form.values.marcaID;
-
-      if (!marcaID) {
-        setModelos([]);
-        return;
-      }
-
-      try {
-        const modelosRes = await modeloApi.getAll({ marcaId: marcaID });
-        setModelos(
-          modelosRes.map((m) => ({
-            value: m.id.toString(),
-            label: m.nombre,
-          }))
-        );
-      } catch (error) {
-        console.error("Error cargando modelos:", error);
-        notifications.show({
-          title: "No se pudieron cargar los modelos",
-          message: REINTENTAR_MAS_TARDE,
-          color: "red",
-        });
-      }
-    };
-
-    loadModelos();
-  }, [form.values.marcaID]);
 
   const sections = [
     {

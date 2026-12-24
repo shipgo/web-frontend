@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { coincideBusqueda, normalizarBusqueda } from './text';
+import { coincideBusqueda, filterIgnoreAccents, normalizarBusqueda } from './text';
 
 describe('normalizarBusqueda', () => {
   it('saca acentos y diéresis y pasa a minúsculas', () => {
@@ -49,5 +49,23 @@ describe('coincideBusqueda', () => {
     expect(coincideBusqueda('maria', campos)).toBe(false);
     expect(coincideBusqueda('null', campos)).toBe(false);
     expect(coincideBusqueda('x', [])).toBe(false);
+  });
+});
+
+describe('filterIgnoreAccents', () => {
+  const options = [{ label: 'Santa Fe' }, { label: 'Córdoba' }, { label: 'Entre Ríos' }];
+  const buscar = (search) => filterIgnoreAccents({ options, search }).map((o) => o.label);
+
+  it('sin búsqueda devuelve todas las opciones', () => {
+    expect(filterIgnoreAccents({ options, search: '' })).toBe(options);
+  });
+
+  it('ignora acentos y mayúsculas', () => {
+    expect(buscar('CORDOBA')).toEqual(['Córdoba']);
+  });
+
+  it('acepta las palabras en cualquier orden', () => {
+    expect(buscar('rios entre')).toEqual(['Entre Ríos']);
+    expect(buscar('santa rios')).toEqual([]);
   });
 });

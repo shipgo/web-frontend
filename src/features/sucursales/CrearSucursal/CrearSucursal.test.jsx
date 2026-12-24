@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { AppShell, MantineProvider } from "@mantine/core";
 
 import CrearSucursal from "./index";
+import { TestQueryProvider } from "../../../test/TestQueryProvider";
 
 const mockSave = vi.fn();
 const mockGetAllProvincias = vi.fn();
@@ -27,9 +28,9 @@ vi.mock("@api", () => ({
 // `<AppShell>` ancestro — lo provee `src/app/layout` en la app real.
 const renderWithProviders = (ui) =>
   render(
-    <MantineProvider>
+    <TestQueryProvider><MantineProvider>
       <AppShell footer={{ height: 60 }}>{ui}</AppShell>
-    </MantineProvider>
+    </MantineProvider></TestQueryProvider>
   );
 
 describe("CrearSucursal", () => {

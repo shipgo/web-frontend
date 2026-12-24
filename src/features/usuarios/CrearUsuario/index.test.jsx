@@ -15,7 +15,8 @@ vi.mock("@api", () => ({
   sucursalApi: { getAll: vi.fn() },
   authorityApi: { getAll: vi.fn() },
   catalogsApi: { getTiposDocumento: vi.fn(), getSexos: vi.fn() },
-  locationApi: { getProvincias: vi.fn(), getLocalidadesByProvincia: vi.fn() },
+  provinciaApi: { getAll: vi.fn() },
+  localidadApi: { getByProvincia: vi.fn() },
 }));
 
 import {
@@ -23,7 +24,7 @@ import {
   sucursalApi,
   authorityApi,
   catalogsApi,
-  locationApi,
+  provinciaApi, localidadApi,
 } from "@api";
 import { useAuthStore, Usuario } from "@stores/auth.store";
 import CrearUsuario from "./index";
@@ -67,7 +68,7 @@ const fillMinimalForm = async (user) => {
 
   await selectOption(user, "Provincia", "Córdoba");
   await waitFor(() =>
-    expect(locationApi.getLocalidadesByProvincia).toHaveBeenCalled()
+    expect(localidadApi.getByProvincia).toHaveBeenCalled()
   );
   await selectOption(user, "Localidad", "Córdoba Capital");
 
@@ -100,10 +101,10 @@ describe("CrearUsuario", () => {
       { id: 1, nombre: "Masculino" },
       { id: 2, nombre: "Femenino" },
     ]);
-    locationApi.getProvincias.mockResolvedValue([
+    provinciaApi.getAll.mockResolvedValue([
       { id: 2, nombre: "Córdoba" },
     ]);
-    locationApi.getLocalidadesByProvincia.mockResolvedValue([
+    localidadApi.getByProvincia.mockResolvedValue([
       { id: 5, nombre: "Córdoba Capital" },
     ]);
     sucursalApi.getAll.mockResolvedValue([]);

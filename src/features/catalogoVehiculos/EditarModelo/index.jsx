@@ -27,10 +27,13 @@ const EditarModelo = () => {
   });
 
   useEffect(() => {
+    let cancelled = false;
+
     const loadModelo = async () => {
       try {
         setLoadingModelo(true);
         const modelo = await modeloApi.getById(id);
+        if (cancelled) return;
 
         form.setValues({
           nombre: modelo.nombre || "",
@@ -39,6 +42,7 @@ const EditarModelo = () => {
         });
         form.resetDirty();
       } catch (error) {
+        if (cancelled) return;
         console.error("Error cargando modelo:", error);
         notifications.show({
           title: "No se pudo cargar el modelo",
@@ -48,13 +52,17 @@ const EditarModelo = () => {
         });
         navigate("~/catalogo-vehiculos/modelos");
       } finally {
-        setLoadingModelo(false);
+        if (!cancelled) setLoadingModelo(false);
       }
     };
 
     if (id) {
       loadModelo();
     }
+
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, navigate]);
 

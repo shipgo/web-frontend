@@ -18,12 +18,16 @@ const DetalleSucursal = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
+
     const loadSucursal = async () => {
       try {
         setLoading(true);
         const data = await sucursalApi.getById(id);
+        if (cancelled) return;
         setSucursal(data);
       } catch (error) {
+        if (cancelled) return;
         console.error("Error cargando sucursal:", error);
         notifications.show({
           title: "No se pudo cargar la información de la sucursal",
@@ -33,13 +37,17 @@ const DetalleSucursal = () => {
         });
         navigate("~/sucursales");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     if (id) {
       loadSucursal();
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [id, navigate]);
 
   if (loading) {

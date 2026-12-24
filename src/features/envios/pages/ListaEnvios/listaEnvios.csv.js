@@ -1,11 +1,7 @@
 import { estadoLabel } from '@domain/estados';
-import { formatDestinoEnvio } from '@features/envios/utils';
+import { formatDestinoEnvio, getFechaAlta } from '@features/envios/utils';
 import { TIPO_ENTREGA } from '@features/envios/constants';
 import { toLocalDateTime } from '@utils/dates';
-
-/** Fecha de alta = `historialEstado` con `estado === 'creado'` (idéntico a la tabla). */
-const fechaAlta = (envio) =>
-  (envio.historialEstado ?? []).find((h) => h.estado === 'creado')?.fechaHoraInicio ?? null;
 
 /** Nombre y apellido del envío: son los del destinatario (FE-08, ver `DetalleEnvio`). */
 const nombreCompleto = (envio) =>
@@ -38,5 +34,5 @@ export const ENVIOS_CSV_COLUMNS = [
   { header: 'Localidad', value: (e) => localidadDestino(e)?.nombre },
   { header: 'Provincia', value: (e) => localidadDestino(e)?.provincia?.nombre },
   { header: 'Estado', value: (e) => estadoLabel('envio', e.estado) },
-  { header: 'Fecha de creación', value: (e) => toLocalDateTime(fechaAlta(e)) },
+  { header: 'Fecha de creación', value: (e) => toLocalDateTime(getFechaAlta(e)) },
 ];

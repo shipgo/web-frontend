@@ -8,6 +8,8 @@ import { IconCheck, IconX } from "@tabler/icons-react";
 import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
 import { applyApiError } from "@domain/apiError";
+import { useQueryClient } from "@tanstack/react-query";
+import { catalogoKeys } from "@hooks/useCatalogos";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
 import { marcaApi } from "../api/catalogoVehiculos.api";
 import MarcaForm from "../components/MarcaForm";
@@ -16,6 +18,7 @@ import { MARCA_SCHEMA, MARCA_INITIAL_VALUES } from "../constants/schema";
 const EditarMarca = () => {
   const { id } = useParams();
   const [, navigate] = useLocation();
+  const queryClient = useQueryClient();
 
   const [loading, setLoading] = useState(false);
   const [loadingMarca, setLoadingMarca] = useState(true);
@@ -27,14 +30,18 @@ const EditarMarca = () => {
   });
 
   useEffect(() => {
+    let cancelled = false;
+
     const loadMarca = async () => {
       try {
         setLoadingMarca(true);
         const marca = await marcaApi.getById(id);
+        if (cancelled) return;
 
         form.setValues({ nombre: marca.nombre || "" });
         form.resetDirty();
       } catch (error) {
+        if (cancelled) return;
         console.error("Error cargando marca:", error);
         notifications.show({
           title: "No se pudo cargar la marca",
@@ -44,13 +51,17 @@ const EditarMarca = () => {
         });
         navigate("~/catalogo-vehiculos/marcas");
       } finally {
-        setLoadingMarca(false);
+        if (!cancelled) setLoadingMarca(false);
       }
     };
 
     if (id) {
       loadMarca();
     }
+
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, navigate]);
 
@@ -60,6 +71,7 @@ const EditarMarca = () => {
         setLoading(true);
 
         await marcaApi.update(id, { nombre: values.nombre });
+        queryClient.invalidateQueries({ queryKey: catalogoKeys.marcas });
 
         notifications.show({
           title: "Marca actualizada",
@@ -83,7 +95,7 @@ const EditarMarca = () => {
         setLoading(false);
       }
     },
-    [id, navigate, form]
+    [id, navigate, form, queryClient]
   );
 
   const handleCancel = useCallback(() => {

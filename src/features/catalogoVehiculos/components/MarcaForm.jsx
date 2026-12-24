@@ -1,12 +1,11 @@
-import { Box, Button, Card, Group, Stack, Text, TextInput, Title } from "@mantine/core";
-import { IconTag, IconX } from "@tabler/icons-react";
-import { modals } from "@mantine/modals";
-import { notifications } from "@mantine/notifications";
+import { Box, Button, Card, Group, Stack, TextInput, Title } from "@mantine/core";
+import { IconTag } from "@tabler/icons-react";
 
 import PageFooter from "@components/PageFooter";
 import { useFieldSize } from "@components/useFieldSize";
 import { useIsMobile } from "@hooks/useIsMobile";
-import { SALIR_SIN_GUARDAR, FORMULARIO_INVALIDO } from "@copy/common";
+import { useConfirmarSalida } from "@hooks/useConfirmarSalida";
+import { notificarFormularioInvalido } from "@utils/notificarFormularioInvalido";
 
 /**
  * Formulario reutilizable de crear/editar Marca (`MarcaReqDTO { nombre }`,
@@ -25,39 +24,12 @@ const MarcaForm = ({ form, onSubmit, loading, onCancel, isEdit = false }) => {
   const size = useFieldSize();
   const isMobile = useIsMobile();
 
-  const handleInvalid = (errors) => {
-    const firstError = Object.values(errors).find(Boolean);
-    notifications.show({
-      color: "red",
-      title: FORMULARIO_INVALIDO.titulo,
-      message: firstError || FORMULARIO_INVALIDO.mensaje,
-      icon: <IconX />,
-    });
-  };
-
-  const handleCancel = () => {
-    if (!form.isDirty()) {
-      onCancel();
-      return;
-    }
-
-    modals.openConfirmModal({
-      title: SALIR_SIN_GUARDAR.titulo,
-      fullScreen: isMobile,
-      children: (
-        <Text size="sm">{SALIR_SIN_GUARDAR.mensaje}</Text>
-      ),
-      labels: { confirm: SALIR_SIN_GUARDAR.salir, cancel: SALIR_SIN_GUARDAR.seguir },
-      confirmProps: { color: "red" },
-      cancelProps: { variant: "subtle" },
-      groupProps: { gap: "xs" },
-      onConfirm: onCancel,
-    });
-  };
+  const confirmarSalida = useConfirmarSalida(onCancel, { fullScreen: isMobile });
+  const handleCancel = () => confirmarSalida(form.isDirty());
 
   return (
     <Box pos="relative">
-      <form onSubmit={form.onSubmit(onSubmit, handleInvalid)} noValidate>
+      <form onSubmit={form.onSubmit(onSubmit, notificarFormularioInvalido)} noValidate>
         <Card>
           <Stack gap="md">
             <Group gap="0.75rem">
@@ -81,7 +53,7 @@ const MarcaForm = ({ form, onSubmit, loading, onCancel, isEdit = false }) => {
         <Button variant="light" color="red" onClick={handleCancel} disabled={loading}>
           Cancelar
         </Button>
-        <Button loading={loading} onClick={() => form.onSubmit(onSubmit, handleInvalid)()}>
+        <Button loading={loading} onClick={() => form.onSubmit(onSubmit, notificarFormularioInvalido)()}>
           {isEdit ? "Guardar cambios" : "Crear marca"}
         </Button>
       </PageFooter>

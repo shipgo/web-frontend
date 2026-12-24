@@ -6,22 +6,22 @@ import {
   MultiSelect,
   Select,
   SimpleGrid,
-  Text,
   TextInput,
 } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { IconUser, IconMail, IconMapPin, IconBriefcase } from "@tabler/icons-react";
 import { notifications } from "@mantine/notifications";
-import { modals } from "@mantine/modals";
 import dayjs from "dayjs";
 
 import PageFooter from "@components/PageFooter";
 import { useFieldSize } from "@components/useFieldSize";
 import { useIsMobile } from "@hooks/useIsMobile";
-import FormSections from "./FormSections";
-import { useFormSections } from "./useFormSections";
-import { sucursalApi, authorityApi } from "@api";
-import { catalogsApi, locationApi } from "@api";
+import FormSections from "@components/FormSections";
+import { useFormSections } from "@hooks/useFormSections";
+import { useConfirmarSalida } from "@hooks/useConfirmarSalida";
+import { useAvisoDeError, useLocalidades, useProvincias, useSucursales } from "@hooks/useCatalogos";
+import { filterIgnoreAccents } from "@utils/text";
+import { authorityApi, catalogsApi } from "@api";
 import { useAuthStore } from "@stores/auth.store";
 import {
   rolLabel,
@@ -31,36 +31,13 @@ import {
   ROLE_CHOFER,
   ROLE_SUPERUSER,
 } from "@domain/roles";
-import { SALIR_SIN_GUARDAR, REINTENTAR_MAS_TARDE } from "@copy/common";
+import { REINTENTAR_MAS_TARDE } from "@copy/common";
 
 // Roles asignables desde el panel web (CONTRACTS.md §3): CHOFER/CARGA se dan de
 // alta acá pero solo operan desde la app; ROLE_CUSTOMER nunca se asigna desde acá
 // (se auto-registra). Se usa como allow-list para filtrar el catálogo real de
 // `authorityApi.getAll()` — no como fuente de datos en sí.
 const ASSIGNABLE_ROLES = [ROLE_SUPERUSER, ROLE_ADMIN, ROLE_CHOFER, ROLE_CARGA];
-
-const normalizeText = (text) => {
-  if (!text || typeof text !== "string") return "";
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-};
-
-const filterIgnoreAccents = ({ options, search }) => {
-  if (!search) return options;
-
-  const normalizedSearch = normalizeText(search);
-  const splittedSearch = normalizedSearch.trim().split(" ");
-
-  return options.filter((option) => {
-    const normalizedLabel = normalizeText(option.label || "");
-    const words = normalizedLabel.trim().split(" ");
-    return splittedSearch.every((searchWord) =>
-      words.some((word) => word.includes(searchWord))
-    );
-  });
-};
 
 /**
  * Componente de formulario reutilizable para crear/editar usuarios
@@ -89,37 +66,28 @@ const UsuarioForm = ({
 }) => {
   const { user } = useAuthStore();
 
-  // Mismo patrón de cancelación que el `Footer` canónico de `CrearEnvios`:
-  // si hay cambios sin guardar se pide confirmación antes de salir.
-  const handleCancel = () => {
-    if (!form.isDirty()) {
-      onCancel();
-      return;
-    }
-    modals.openConfirmModal({
-      title: SALIR_SIN_GUARDAR.titulo,
-      children: (
-        <Text size="sm">{SALIR_SIN_GUARDAR.mensaje}</Text>
-      ),
-      labels: { confirm: SALIR_SIN_GUARDAR.salir, cancel: SALIR_SIN_GUARDAR.seguir },
-      confirmProps: { color: "red" },
-      cancelProps: { variant: "subtle" },
-      groupProps: { gap: "xs" },
-      onConfirm: onCancel,
-    });
-  };
   const size = useFieldSize();
   const isMobile = useIsMobile();
+  const confirmarSalida = useConfirmarSalida(onCancel);
+  const handleCancel = () => confirmarSalida(form.isDirty());
   const isSuper = user?.hasRole(ROLE_SUPERUSER);
   const isAdmin = user?.hasRole(ROLE_ADMIN);
 
-  const [catalogsLoading, setCatalogsLoading] = useState(true);
-  const [sucursales, setSucursales] = useState([]);
+  const [loadingCatalogos, setCatalogsLoading] = useState(true);
   const [authorities, setAuthorities] = useState([]);
   const [tiposDocumento, setTiposDocumento] = useState([]);
   const [sexos, setSexos] = useState([]);
-  const [provincias, setProvincias] = useState([]);
-  const [localidades, setLocalidades] = useState([]);
+
+  const provinciasQuery = useProvincias();
+  const sucursalesQuery = useSucursales({ enabled: Boolean(isSuper) });
+  const localidadesQuery = useLocalidades(form.values.provinciaID);
+  const provincias = provinciasQuery.opciones;
+  const sucursales = sucursalesQuery.opciones;
+  const localidades = localidadesQuery.opciones;
+  const catalogsLoading = loadingCatalogos || provinciasQuery.isLoading || sucursalesQuery.isLoading;
+  useAvisoDeError(provinciasQuery.error, "No se pudieron cargar las opciones del formulario");
+  useAvisoDeError(sucursalesQuery.error, "No se pudieron cargar las opciones del formulario");
+  useAvisoDeError(localidadesQuery.error, "No se pudieron cargar las localidades");
 
   // Cargar catálogos al montar el componente
   useEffect(() => {
@@ -127,37 +95,18 @@ const UsuarioForm = ({
       try {
         setCatalogsLoading(true);
 
-        const promises = [
+        const results = await Promise.all([
           authorityApi.getAll(),
           catalogsApi.getTiposDocumento(),
           catalogsApi.getSexos(),
-          locationApi.getProvincias(),
-        ];
+        ]);
 
-        if (isSuper) {
-          promises.unshift(sucursalApi.getAll());
-        }
-
-        const results = await Promise.all(promises);
-
-        let resultIndex = 0;
-
-        if (isSuper) {
-          setSucursales(
-            results[resultIndex].map((s) => ({
-              value: s.id.toString(),
-              label: s.nombre,
-            }))
-          );
-          resultIndex++;
-        }
-
-        // `results[resultIndex]` es la respuesta de `authorityApi.getAll()` (catálogo
+        // `results[0]` es la respuesta de `authorityApi.getAll()` (catálogo
         // real del backend, `GET /api/authority/all`). Se filtra a los roles
         // asignables desde la web y, si quien crea/edita no es SUPERUSER, se saca
         // ROLE_SUPERUSER y ROLE_ADMIN de las opciones (solo un SUPERUSER puede
         // asignar esos roles; el backend responde 403 a un ADMIN, SHG-BE-107).
-        const authoritiesRaw = results[resultIndex] || [];
+        const authoritiesRaw = results[0] || [];
         const authoritiesData = authoritiesRaw
           .map((a) => normalizarRol(a))
           .filter((rol) => ASSIGNABLE_ROLES.includes(rol))
@@ -172,28 +121,22 @@ const UsuarioForm = ({
         );
 
         setTiposDocumento(
-          results[resultIndex + 1].map((t) => ({
+          results[1].map((t) => ({
             value: t.id.toString(),
             label: t.nombre,
           }))
         );
 
         setSexos(
-          results[resultIndex + 2].map((s) => ({
+          results[2].map((s) => ({
             value: s.id.toString(),
             label: s.nombre,
-          }))
-        );
-
-        setProvincias(
-          results[resultIndex + 3].map((p) => ({
-            value: p.id.toString(),
-            label: p.nombre,
           }))
         );
       } catch (error) {
         console.error("Error cargando catálogos:", error);
         notifications.show({
+          id: "No se pudieron cargar las opciones del formulario",
           title: "No se pudieron cargar las opciones del formulario",
           message: REINTENTAR_MAS_TARDE,
           color: "red",
@@ -205,39 +148,6 @@ const UsuarioForm = ({
 
     loadCatalogs();
   }, [isSuper, isAdmin]);
-
-  // Cargar localidades cuando cambia la provincia
-  useEffect(() => {
-    const loadLocalidades = async () => {
-      const provinciaID = form.values.provinciaID;
-
-      if (!provinciaID) {
-        setLocalidades([]);
-        return;
-      }
-
-      try {
-        const localidadesRes = await locationApi.getLocalidadesByProvincia(
-          provinciaID
-        );
-        setLocalidades(
-          localidadesRes.map((l) => ({
-            value: l.id.toString(),
-            label: l.nombre,
-          }))
-        );
-      } catch (error) {
-        console.error("Error cargando localidades:", error);
-        notifications.show({
-          title: "No se pudieron cargar las localidades",
-          message: REINTENTAR_MAS_TARDE,
-          color: "red",
-        });
-      }
-    };
-
-    loadLocalidades();
-  }, [form.values.provinciaID]);
 
   // Un ADMIN no elige sucursal para el usuario que crea/edita: siempre queda
   // asignado a la sucursal propia del ADMIN (CONTRACTS.md §3). No se muestra el

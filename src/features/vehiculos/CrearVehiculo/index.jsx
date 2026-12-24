@@ -12,7 +12,7 @@ import { REINTENTAR_MAS_TARDE } from "@copy/common";
 
 import VehiculoForm from "../components/VehiculoForm";
 import Footer from "../components/Footer";
-import { notificarFormularioInvalido } from "../components/notificarFormularioInvalido";
+import { notificarFormularioInvalido } from "@utils/notificarFormularioInvalido";
 import {
   VehiculoFormProvider,
   useVehiculoForm,
@@ -87,12 +87,14 @@ const CrearVehiculo = () => {
       />
 
       <VehiculoFormProvider form={form}>
-        <VehiculoForm />
-        <Footer
-          onSubmit={handleSubmit}
-          isSubmitting={loading}
-          submitLabel="Crear vehículo"
-        />
+        {/* El `<form>` envuelve el footer para que Enter envíe (submit nativo). */}
+        <form onSubmit={handleSubmit} noValidate>
+          <VehiculoForm />
+          <Footer
+            isSubmitting={loading}
+            submitLabel="Crear vehículo"
+          />
+        </form>
       </VehiculoFormProvider>
     </PageContainer>
   );

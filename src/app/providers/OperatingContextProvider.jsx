@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@contexts/auth";
 import { OperatingContext } from "@contexts/operatingContext";
 import { hasRole, ROLE_SUPERUSER } from "@domain/roles";
-import { sucursalApi, empresaApi } from "@api";
+import { empresaApi } from "@api";
+import { sucursalesQueryOptions } from "@hooks/useCatalogos";
 
 const STORAGE_PREFIX = "shipgo:operatingSucursal:";
 const STALE_TIME = 5 * 60_000;
@@ -95,10 +96,8 @@ const OperatingContextProvider = ({ children }) => {
   // `GET /api/sucursal/all` es SUPERUSER-only (`CONTRACTS.md §3`) — la query
   // queda deshabilitada para cualquier otro rol.
   const sucursalesQuery = useQuery({
-    queryKey: ["operating-context", "sucursales"],
-    queryFn: () => sucursalApi.getAll(),
+    ...sucursalesQueryOptions,
     enabled: tieneEmpresa,
-    staleTime: STALE_TIME,
   });
 
   // `GET /api/empresa/mia` (SHG-BE-022) — sólo informativo (nombre de la

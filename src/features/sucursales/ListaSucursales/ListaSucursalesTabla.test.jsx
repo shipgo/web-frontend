@@ -5,6 +5,7 @@ import { MantineProvider } from "@mantine/core";
 import { ModalsProvider } from "@mantine/modals";
 
 import ListaSucursalesTabla from "./components/ListaSucursalesTabla";
+import { TestQueryProvider } from "../../../test/TestQueryProvider";
 
 const mockDelete = vi.fn();
 
@@ -33,9 +34,9 @@ const sucursal = {
 
 const renderWithProviders = (ui) =>
   render(
-    <MantineProvider>
+    <TestQueryProvider><MantineProvider>
       <ModalsProvider>{ui}</ModalsProvider>
-    </MantineProvider>
+    </MantineProvider></TestQueryProvider>
   );
 
 describe("ListaSucursalesTabla", () => {

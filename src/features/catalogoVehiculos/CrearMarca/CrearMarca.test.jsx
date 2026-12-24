@@ -4,6 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { AppShell, MantineProvider } from "@mantine/core";
 
 import CrearMarca from "./index";
+import { QueryClient } from "@tanstack/react-query";
+import { catalogoKeys } from "@hooks/useCatalogos";
+import { TestQueryProvider } from "../../../test/TestQueryProvider";
 
 const mockSave = vi.fn();
 
@@ -30,9 +33,9 @@ vi.mock("@api/vehiculo.api", () => ({
 // `<AppShell>` ancestro, igual que `CrearSucursal.test.jsx`.
 const renderWithProviders = (ui) =>
   render(
-    <MantineProvider>
+    <TestQueryProvider><MantineProvider>
       <AppShell footer={{ height: 60 }}>{ui}</AppShell>
-    </MantineProvider>
+    </MantineProvider></TestQueryProvider>
   );
 
 describe("CrearMarca", () => {
@@ -50,6 +53,21 @@ describe("CrearMarca", () => {
 
     await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
     expect(mockSave).toHaveBeenCalledWith({ nombre: "Mercedes-Benz" });
+  });
+
+  it("FE-29: al crear una marca invalida el catálogo cacheado", async () => {
+    const user = userEvent.setup();
+    mockSave.mockResolvedValue({});
+    const invalidar = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+    renderWithProviders(<CrearMarca />);
+
+    await user.type(screen.getByLabelText(/^Nombre/), "Scania");
+    await user.click(screen.getByRole("button", { name: /crear marca/i }));
+
+    await waitFor(() =>
+      expect(invalidar).toHaveBeenCalledWith({ queryKey: catalogoKeys.marcas }),
+    );
+    invalidar.mockRestore();
   });
 
   it("marca el error de campo del backend", async () => {

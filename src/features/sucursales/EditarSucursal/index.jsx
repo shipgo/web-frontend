@@ -9,6 +9,8 @@ import PageContainer from "@components/PageContainer";
 import PageBreadcrumbsHeader from "@components/PageBreadcrumbsHeader";
 import { applyApiError } from "@domain/apiError";
 import { sucursalApi } from "@api";
+import { useQueryClient } from "@tanstack/react-query";
+import { catalogoKeys } from "@hooks/useCatalogos";
 import { REINTENTAR_MAS_TARDE } from "@copy/common";
 import SucursalForm from "../components/SucursalForm";
 import { SUCURSAL_SCHEMA, SUCURSAL_INITIAL_VALUES } from "../constants/schema";
@@ -16,6 +18,7 @@ import { SUCURSAL_SCHEMA, SUCURSAL_INITIAL_VALUES } from "../constants/schema";
 const EditarSucursal = () => {
   const { id } = useParams();
   const [, navigate] = useLocation();
+  const queryClient = useQueryClient();
 
   const [loading, setLoading] = useState(false);
   const [loadingSucursal, setLoadingSucursal] = useState(true);
@@ -28,10 +31,13 @@ const EditarSucursal = () => {
 
   // Cargar datos de la sucursal
   useEffect(() => {
+    let cancelled = false;
+
     const loadSucursal = async () => {
       try {
         setLoadingSucursal(true);
         const sucursal = await sucursalApi.getById(id);
+        if (cancelled) return;
         const puntoEntrega = sucursal.puntoEntrega || {};
         const localidad = puntoEntrega.localidad || {};
 
@@ -47,6 +53,7 @@ const EditarSucursal = () => {
         });
         form.resetDirty();
       } catch (error) {
+        if (cancelled) return;
         console.error("Error cargando sucursal:", error);
         notifications.show({
           title: "No se pudo cargar la sucursal",
@@ -56,13 +63,17 @@ const EditarSucursal = () => {
         });
         navigate("~/sucursales");
       } finally {
-        setLoadingSucursal(false);
+        if (!cancelled) setLoadingSucursal(false);
       }
     };
 
     if (id) {
       loadSucursal();
     }
+
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, navigate]);
 
@@ -86,6 +97,7 @@ const EditarSucursal = () => {
         };
 
         await sucursalApi.update(id, payload);
+        queryClient.invalidateQueries({ queryKey: catalogoKeys.sucursales });
 
         notifications.show({
           title: "Sucursal actualizada",
@@ -112,7 +124,7 @@ const EditarSucursal = () => {
         setLoading(false);
       }
     },
-    [id, navigate, form]
+    [id, navigate, form, queryClient]
   );
 
   const handleCancel = useCallback(() => {

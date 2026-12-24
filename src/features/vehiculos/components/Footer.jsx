@@ -1,9 +1,8 @@
-import { Button, Text } from "@mantine/core";
-import { modals } from "@mantine/modals";
+import { Button } from "@mantine/core";
 import { useLocation } from "wouter";
 
 import PageFooter from "@components/PageFooter";
-import { SALIR_SIN_GUARDAR } from "@copy/common";
+import { useConfirmarSalida } from "@hooks/useConfirmarSalida";
 
 import { useVehiculoFormContext } from "../context/VehiculoFormContext";
 
@@ -15,28 +14,12 @@ import { useVehiculoFormContext } from "../context/VehiculoFormContext";
  * en `ROUTES_WITH_FOOTER = ['/viajes/crear', '/envios/crear']` — esa lista ya
  * no existe. Se conserva el confirm-al-cancelar si hay cambios sin guardar.
  */
-const Footer = ({ onSubmit, isSubmitting, submitLabel = "Guardar cambios" }) => {
+const Footer = ({ isSubmitting, submitLabel = "Guardar cambios" }) => {
   const form = useVehiculoFormContext();
   const [, navigate] = useLocation();
 
-  const handleCancel = () => {
-    if (!form.isDirty()) {
-      navigate("~/vehiculos");
-      return;
-    }
-
-    modals.openConfirmModal({
-      title: SALIR_SIN_GUARDAR.titulo,
-      children: (
-        <Text size="sm">{SALIR_SIN_GUARDAR.mensaje}</Text>
-      ),
-      labels: { confirm: SALIR_SIN_GUARDAR.salir, cancel: SALIR_SIN_GUARDAR.seguir },
-      confirmProps: { color: "red" },
-      cancelProps: { variant: "subtle" },
-      groupProps: { gap: "xs" },
-      onConfirm: () => navigate("~/vehiculos"),
-    });
-  };
+  const confirmarSalida = useConfirmarSalida(() => navigate("~/vehiculos"));
+  const handleCancel = () => confirmarSalida(form.isDirty());
 
   return (
     <PageFooter>
@@ -48,7 +31,7 @@ const Footer = ({ onSubmit, isSubmitting, submitLabel = "Guardar cambios" }) => 
       >
         Cancelar
       </Button>
-      <Button loading={isSubmitting} onClick={onSubmit}>
+      <Button type="submit" loading={isSubmitting}>
         {submitLabel}
       </Button>
     </PageFooter>

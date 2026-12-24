@@ -39,8 +39,9 @@ const EditarMantenimiento = () => {
         if (!cancelled) setMantenimiento(data);
       })
       .catch((error) => {
+        if (cancelled) return;
         if (isNotFoundError(error)) {
-          if (!cancelled) setNotFound(true);
+          setNotFound(true);
           return;
         }
         console.error("Error cargando mantenimiento:", error);

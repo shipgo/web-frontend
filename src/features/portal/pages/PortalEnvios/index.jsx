@@ -17,6 +17,7 @@ import { IconSearch } from '@tabler/icons-react';
 
 import ScreenContainer from '@components/ScreenContainer';
 import { colorPublicoEnvio, progresoEnvio } from '@features/tracking';
+import { getFechaAlta } from '@features/envios/utils';
 import { formatFecha, EMPTY } from '@domain/format';
 import { PORTAL_HOME_PATH } from '@domain/roles';
 import { REINTENTAR_MAS_TARDE } from '@copy/common';
@@ -37,11 +38,6 @@ const estadoPublico = (envio) => {
   });
   return { label: progreso.etiqueta, color: colorPublicoEnvio(progreso) };
 };
-
-/** Fecha de alta = `historialEstado` con `estado === 'creado'` (CONTRACTS.md §4). */
-const getFechaAlta = (envio) =>
-  (envio.historialEstado ?? []).find((h) => h.estado === 'creado')
-    ?.fechaHoraInicio ?? null;
 
 const getDestino = (envio) => {
   const d = envio.destino ?? {};

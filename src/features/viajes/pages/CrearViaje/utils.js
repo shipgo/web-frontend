@@ -1,22 +1,6 @@
-import dayjs from "dayjs";
+import { toLocalDateTimeString } from "@utils/dates";
 
-/**
- * Formato que espera el backend para campos `java.time.LocalDateTime`
- * (`ViajeDTO.fechaHoraInicioPlanificada`/`fechaHoraFinPlanificada`): Jackson
- * los deserializa con `DateTimeFormatter.ISO_LOCAL_DATE_TIME`, que NO acepta
- * offset/zona (`Z` o `+00:00`) — sólo `yyyy-MM-ddTHH:mm:ss`.
- *
- * ⚠️ NO usar `dayjs(...).toISOString()` acá: convierte a UTC y agrega el
- * sufijo `Z` + milisegundos, lo que rompe el parseo en el backend
- * (`DateTimeParseException`) y además corre la hora local ~3hs (AR = UTC-3).
- * Lo que hay que mandar es la hora de pared que eligió el usuario en el
- * `DateTimePicker`, tal cual, sin conversión de zona.
- */
-const LOCAL_DATE_TIME_FORMAT = "YYYY-MM-DDTHH:mm:ss";
-
-/** `Date` (o cualquier valor que entienda dayjs) -> `LocalDateTime` string del backend. */
-export const toLocalDateTimeString = (value) =>
-  dayjs(value).format(LOCAL_DATE_TIME_FORMAT);
+export { toLocalDateTimeString };
 
 /**
  * `enviosIncluidos` (Map, ver `contexts/EnviosFormProvider.jsx`) -> `enviosPuntoEntrega`
