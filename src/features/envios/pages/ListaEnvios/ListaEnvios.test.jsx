@@ -149,7 +149,7 @@ describe('ListaEnvios', () => {
 
     const fila = (await screen.findByText('SHG-DEV-0007')).closest('tr');
     expect(within(fila).getByText('Retiro en sucursal · Centro')).toBeInTheDocument();
-    expect(within(fila).getByText('Rosario')).toBeInTheDocument();
+    expect(within(fila).getByText('Rosario, Santa Fe')).toBeInTheDocument();
     expect(within(fila).queryByText('-')).not.toBeInTheDocument();
   });
 

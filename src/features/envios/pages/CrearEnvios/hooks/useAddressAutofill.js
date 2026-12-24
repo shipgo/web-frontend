@@ -9,8 +9,11 @@ const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_API_KEY;
 
 // FE-19: si Mapbox falla o no devuelve nada, el usuario tiene que saberlo y
 // seguir pudiendo cargar la dirección a mano (el formulario no se bloquea).
+// Id fijo: Mantine ignora un `show` con un id ya visible, así que los fallos
+// repetidos no se apilan.
 const avisarFalloBusqueda = () =>
   notifications.show({
+    id: "autofill-busqueda-error",
     title: "No se pudo buscar la dirección",
     message: `${REINTENTAR_MAS_TARDE} También podés cargar la dirección a mano.`,
     color: "red",
@@ -18,6 +21,7 @@ const avisarFalloBusqueda = () =>
 
 const avisarFalloUbicacion = () =>
   notifications.show({
+    id: "autofill-ubicacion-error",
     title: "No se pudo ubicar la dirección",
     message: "Cargá la dirección a mano o elegí otra sugerencia.",
     color: "red",

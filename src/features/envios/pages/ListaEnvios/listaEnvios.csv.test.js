@@ -59,4 +59,18 @@ describe('ENVIOS_CSV_COLUMNS (FE-08, FE-09)', () => {
     expect(col('Localidad').value(ENVIO_SUCURSAL)).toBe('Rosario');
     expect(col('Provincia').value(ENVIO_SUCURSAL)).toBe('Santa Fe');
   });
+
+  it('un retiro en sucursal con un destino heredado usa la localidad de la sucursal, no la del destino', () => {
+    const envio = {
+      ...ENVIO_SUCURSAL,
+      destino: {
+        nombreCalle: 'Av. Colón',
+        numeroCalle: '1234',
+        localidad: { nombre: 'Córdoba', provincia: { nombre: 'Córdoba' } },
+      },
+    };
+    expect(col('Localidad').value(envio)).toBe('Rosario');
+    expect(col('Provincia').value(envio)).toBe('Santa Fe');
+    expect(col('Dirección de destino').value(envio)).toBe('Retiro en sucursal · Centro');
+  });
 });

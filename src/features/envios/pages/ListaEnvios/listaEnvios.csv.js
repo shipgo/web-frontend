@@ -20,9 +20,12 @@ const direccionDestino = (envio) => {
   return [d.nombreCalle, d.numeroCalle].filter(Boolean).join(' ');
 };
 
-/** Localidad del destino; en un retiro, la de la sucursal de entrega. */
+/**
+ * Localidad del destino. La decide `tipoEntrega`, no la presencia de `destino`:
+ * una fila `sucursal` heredada puede traer un `destino` que no corresponde.
+ */
 const localidadDestino = (envio) =>
-  envio.destino?.localidad ?? (esRetiro(envio) ? envio.sucursalEntrega?.puntoEntrega?.localidad : undefined);
+  esRetiro(envio) ? envio.sucursalEntrega?.puntoEntrega?.localidad : envio.destino?.localidad;
 
 /** Columnas del CSV de envíos (encabezados es-AR, ver `useCsvExport`). */
 export const ENVIOS_CSV_COLUMNS = [

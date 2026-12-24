@@ -31,7 +31,7 @@ export const sanitizeRedirect = (path) => {
   try {
     const url = new URL(path, window.location.origin);
     if (url.origin !== window.location.origin) return null;
-    // FE-45: "/.//evil.com" pasa los chequeos de arriba, pero el URL lo normaliza
+    // FE-48: "/.//evil.com" pasa los chequeos de arriba, pero el URL lo normaliza
     // a pathname "//evil.com" (el "/." se descarta), y ese valor el navegador
     // lo vuelve a leer como protocol-relative al redirigir.
     if (url.pathname.startsWith('//')) return null;

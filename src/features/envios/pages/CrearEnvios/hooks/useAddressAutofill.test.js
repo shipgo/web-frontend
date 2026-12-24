@@ -48,7 +48,7 @@ describe('useAddressAutofill (FE-19: aviso si Mapbox falla)', () => {
     await waitFor(() => expect(result.current.loadingInput).toBe(false));
     expect(result.current.autocompleteData).toEqual([]);
     expect(notifications.show).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'No se pudo buscar la dirección', color: 'red' }),
+      expect.objectContaining({ id: 'autofill-busqueda-error', title: 'No se pudo buscar la dirección', color: 'red' }),
     );
     expect(onSelect).not.toHaveBeenCalled();
   });
@@ -70,7 +70,7 @@ describe('useAddressAutofill (FE-19: aviso si Mapbox falla)', () => {
 
     expect(onSelect).not.toHaveBeenCalled();
     expect(notifications.show).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'No se pudo ubicar la dirección', color: 'red' }),
+      expect.objectContaining({ id: 'autofill-ubicacion-error', title: 'No se pudo ubicar la dirección', color: 'red' }),
     );
     expect(result.current.loadingMap).toBe(false);
     expect(result.current.selectedId).toBeNull();

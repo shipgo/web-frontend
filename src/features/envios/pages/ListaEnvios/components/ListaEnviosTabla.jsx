@@ -47,7 +47,8 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
           const direccion = [destino.nombreCalle, destino.numeroCalle].filter(Boolean).join(' ');
           // FE-09: un retiro en sucursal no trae `destino`; se muestra la sucursal.
           const esRetiro = envio.tipoEntrega === TIPO_ENTREGA.SUCURSAL;
-          const localidadRetiro = envio.sucursalEntrega?.puntoEntrega?.localidad?.nombre;
+          const localidadRetiro = envio.sucursalEntrega?.puntoEntrega?.localidad ?? {};
+          const provinciaRetiro = localidadRetiro.provincia ?? {};
           const fechaAlta = getFechaAlta(envio);
           const estadoInfo = estadoBadge('envio', estado);
 
@@ -87,9 +88,10 @@ const ListaEnviosTabla = ({ items = [], selectedIds, onToggle, onToggleAll, onRe
                 {esRetiro ? (
                   <Stack gap={0}>
                     <Text size="sm">{formatDestinoEnvio(envio)}</Text>
-                    {localidadRetiro && (
-                      <Text size="xs" fw={600}>{localidadRetiro}</Text>
-                    )}
+                    {/* Igual que una entrega a domicilio: "localidad, provincia". */}
+                    <Text size="xs" fw={600}>
+                      {[localidadRetiro.nombre, provinciaRetiro.nombre].filter(Boolean).join(', ') || '-'}
+                    </Text>
                   </Stack>
                 ) : (
                   <Stack gap={0}>
